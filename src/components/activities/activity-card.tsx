@@ -254,7 +254,6 @@ export function ActivityCard({
       >
         <div className="modal-head">
           <div>
-            <span className="eyebrow">{modeLabel}</span>
             <h2>{activity.title}</h2>
           </div>
           <button
@@ -390,7 +389,6 @@ export function ActivityCard({
       >
         <div className="modal-head">
           <div>
-            <span className="eyebrow">{t('activity.queued.remove')}</span>
             <h2>{t('activity.confirmRemoveTitle')}</h2>
           </div>
           <button

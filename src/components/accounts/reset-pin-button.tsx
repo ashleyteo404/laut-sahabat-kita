@@ -57,7 +57,6 @@ export function ResetPinButton({
       >
         <div className="modal-head">
           <div>
-            <span className="eyebrow">{t('accounts.reset.button')}</span>
             <h2>{t('accounts.reset.title', { name: studentName })}</h2>
           </div>
           <button

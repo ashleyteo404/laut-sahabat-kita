@@ -599,7 +599,6 @@ export function AddStudentsForm({
       >
         <div className="modal-head">
           <div>
-            <span className="eyebrow">{t('accounts.manualHeading')}</span>
             <h2 id="csv-dialog-title">{t('accounts.csvHeading')}</h2>
           </div>
           <button

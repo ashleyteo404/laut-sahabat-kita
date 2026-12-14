@@ -140,7 +140,6 @@ export function StudentRowActions({
       >
         <div className="modal-head">
           <div>
-            <span className="eyebrow">{t('accounts.edit.button')}</span>
             <h2>{t('accounts.edit.title', { name: student.fullName })}</h2>
           </div>
           <button
@@ -223,7 +222,6 @@ export function StudentRowActions({
       >
         <div className="modal-head">
           <div>
-            <span className="eyebrow">{t('accounts.delete.button')}</span>
             <h2>{t('accounts.delete.title', { name: student.fullName })}</h2>
           </div>
           <button
