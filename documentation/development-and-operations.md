@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js **20.19 or newer** (Node.js 22 LTS is a suitable team baseline)
+- Node.js **22.12 or newer** (the current LTS release is the recommended team baseline; Node.js 20 is end-of-life)
 - npm 10 or newer
 - A Supabase project with permission to run SQL and manage Auth users
 - A modern browser; Chrome/Edge is useful for PWA and offline testing
@@ -44,6 +44,7 @@ See [Credential handling](database-and-security.md#credential-handling).
 | `npm start`            | Serve the completed production build.                                                  |
 | `npm run lint`         | Run Next.js Core Web Vitals and TypeScript ESLint rules.                               |
 | `npm run typecheck`    | Run strict TypeScript checking without writing output.                                 |
+| `npm test`             | Run the Vitest unit tests once (`npm run test:watch` re-runs them on save).            |
 | `npm run format`       | Format maintained files with Prettier.                                                 |
 | `npm run format:check` | Verify formatting without changing files.                                              |
 | `npm run db:check`     | Check remote Supabase tables and required offline schema without printing credentials. |
@@ -58,6 +59,7 @@ Before merging or deploying, run:
 npm run format:check
 npm run lint
 npm run typecheck
+npm test
 npm run i18n:check
 npm run build
 npm audit
@@ -91,7 +93,7 @@ the check before investigating project/configuration mismatch.
 
 ## Deployment
 
-1. Select a platform that supports Next.js 16 and Node 20.19+.
+1. Select a platform that supports Next.js 16 and Node 22.12+, and run it in the same region as the Supabase project (Singapore).
 2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in encrypted platform
    environment settings.
 3. Set a random `UPTIME_HEALTHCHECK_TOKEN` when external health monitoring is enabled.
