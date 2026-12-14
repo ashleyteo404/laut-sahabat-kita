@@ -144,6 +144,7 @@ export const idUi: UiDictionary = {
   'activity.draftNote':
     'Draf tulisan tersimpan di perangkat ini. Saat dikirim, fotonya juga disimpan secara luring.',
   'activity.cancel': 'Batal',
+  'activity.close': 'Tutup',
   'activity.saved':
     'Tersimpan aman di perangkat ini. Akan terunggah saat internet tersedia kembali.',
   'activity.uploadedField': 'Terunggah dan terkirim ke gurumu.',
@@ -193,13 +194,12 @@ export const idUi: UiDictionary = {
   'accounts.schoolFixed': 'Siswa akan ditambahkan ke {school}.',
   'accounts.manualHeading': 'Masukkan data siswa',
   'accounts.manualIntro':
-    'Hanya nama lengkap yang wajib. Kosongkan nama pengguna dan PIN agar dibuat otomatis.',
+    'Kolom bertanda * wajib diisi. Kosongkan nama pengguna dan PIN agar dibuat otomatis. Kelas diisi 1–6, boleh dengan huruf rombel, misalnya 5A.',
   'accounts.col.row': '#',
   'accounts.col.fullName': 'Nama lengkap',
   'accounts.col.grade': 'Kelas',
   'accounts.col.username': 'Nama pengguna',
   'accounts.col.pin': 'PIN',
-  'accounts.autoPlaceholder': 'otomatis',
   'accounts.removeRow': 'Hapus baris {row}',
   'accounts.addRow': '+ Tambah baris',
   'accounts.rowLimit': 'Maksimal {max} siswa sekaligus.',
@@ -207,10 +207,11 @@ export const idUi: UiDictionary = {
   'accounts.submit': 'Buat akun',
   'accounts.submitPending': 'Membuat akun…',
   'accounts.csvHeading': 'Unggah berkas CSV',
+  'accounts.csvButton': 'Unggah CSV',
   'accounts.csvIntro':
     'Unggah daftar kelas untuk mengisi tabel. Kamu bisa memeriksa dan mengubah setiap baris sebelum membuat akun.',
   'accounts.csvChoose': 'Ketuk untuk memilih berkas CSV',
-  'accounts.csvLoaded': '{count} baris dimuat dari {file}. Periksa di tabel di atas.',
+  'accounts.csvLoaded': '{count} baris dimuat dari {file}. Periksa di tabel sebelum membuat akun.',
   'accounts.csvFormatHeading': 'Format berkas yang diperlukan',
   'accounts.csvFormatHeader':
     'Baris pertama harus berisi nama kolom di bawah ini. Urutan kolom bebas.',
@@ -220,7 +221,7 @@ export const idUi: UiDictionary = {
   'accounts.csvFormatYes': 'Ya',
   'accounts.csvFormatNo': 'Tidak',
   'accounts.csvFormatFullName': 'Nama lengkap siswa',
-  'accounts.csvFormatGrade': 'Kelas, misalnya 5',
+  'accounts.csvFormatGrade': 'Kelas 1–6, boleh dengan huruf rombel: 5, 5A, atau V-A',
   'accounts.csvFormatUsername':
     '3–32 karakter: huruf kecil, angka, titik, tanda hubung, atau garis bawah. Kosongkan agar dibuat otomatis.',
   'accounts.csvFormatPin':
@@ -235,14 +236,14 @@ export const idUi: UiDictionary = {
   'accounts.csv.tooManyRows': 'Berkas berisi lebih dari {max} siswa. Bagi menjadi beberapa berkas.',
   'accounts.csv.unclosedQuote': 'Baris {line}: tanda kutip tidak ditutup.',
   'accounts.csv.unreadable': 'Berkas tidak dapat dibaca.',
-  'accounts.results.heading': 'Akun dibuat',
+  'accounts.results.heading': 'Akun dibuat ({count})',
   'accounts.results.warning':
     'Cetak atau catat PIN ini sekarang. PIN hanya ditampilkan sekali dan tidak bisa dilihat lagi. PIN yang hilang bisa diatur ulang dari halaman Siswa.',
   'accounts.results.signInHint': 'Siswa masuk ke aplikasi dengan nama pengguna dan PIN.',
   'accounts.results.print': 'Cetak',
   'accounts.results.download': 'Unduh data masuk (CSV)',
   'accounts.results.addMore': 'Tambah siswa lagi',
-  'accounts.results.failedHeading': 'Tidak dibuat',
+  'accounts.results.failedHeading': 'Tidak dibuat ({count})',
   'accounts.results.problem': 'Masalah',
   'accounts.reset.button': 'Atur ulang PIN',
   'accounts.reset.title': 'Atur ulang PIN untuk {name}?',
@@ -357,7 +358,7 @@ export const idUi: UiDictionary = {
     'Belum ada akun yang dibuat. Perbaiki baris yang ditandai di bawah lalu coba lagi.',
   'action.accounts.nameRequired': 'Nama lengkap wajib diisi.',
   'action.accounts.nameTooLong': 'Nama lengkap maksimal 80 karakter.',
-  'action.accounts.gradeTooLong': 'Kelas maksimal 10 karakter.',
+  'action.accounts.gradeInvalid': 'Kelas harus 1–6, boleh dengan huruf rombel, misalnya 5 atau 5A.',
   'action.accounts.usernameInvalid':
     'Nama pengguna harus 3–32 karakter: huruf kecil, angka, titik, tanda hubung, atau garis bawah.',
   'action.accounts.usernameDuplicate': 'Nama pengguna ini dipakai lebih dari sekali dalam daftar.',

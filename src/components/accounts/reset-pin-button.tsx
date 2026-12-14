@@ -1,5 +1,6 @@
 'use client'
 
+import { X } from 'lucide-react'
 import { useActionState, useRef } from 'react'
 import { useFormStatus } from 'react-dom'
 import { resetStudentPinAction } from '@/app/actions/accounts'
@@ -68,7 +69,7 @@ export function ResetPinButton({
             aria-label={t('accounts.close')}
             onClick={() => dialog.current?.close()}
           >
-            ×
+            <X aria-hidden="true" size={17} />
           </button>
         </div>
         <div className="modal-body">

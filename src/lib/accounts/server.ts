@@ -5,12 +5,13 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import {
   isAcceptablePin,
-  isValidUsername,
-  MAX_FULL_NAME_LENGTH,
-  MAX_GRADE_LENGTH,
   MAX_STUDENTS_PER_BATCH,
+  normalizeFullName,
   normalizeUsername,
+  parseGrade,
+  STUDENT_FIELDS,
   studentEmailFor,
+  studentFieldProblems,
   usernameBase,
 } from '@/lib/accounts/credentials'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -103,23 +104,20 @@ function prepareRows(rows: SubmittedRow[]): {
 
   rows.forEach((raw, index) => {
     const row = index + 1
-    const fullName = raw.fullName.trim().replace(/\s+/g, ' ')
-    const grade = raw.grade.trim()
+    const fullName = normalizeFullName(raw.fullName)
     const username = normalizeUsername(raw.username)
     const pin = raw.pin.trim()
-    if (!fullName && !grade && !username && !pin) return
+    if (!fullName && !raw.grade.trim() && !username && !pin) return
 
-    const report = (messageKey: ActionMessageKey) => problems.push({ row, fullName, messageKey })
-    if (!fullName) return report('action.accounts.nameRequired')
-    if (fullName.length > MAX_FULL_NAME_LENGTH) return report('action.accounts.nameTooLong')
-    if (grade.length > MAX_GRADE_LENGTH) return report('action.accounts.gradeTooLong')
-    if (username && !isValidUsername(username)) return report('action.accounts.usernameInvalid')
-    if (pin && !isAcceptablePin(pin)) return report('action.accounts.pinInvalid')
+    const fieldProblems = studentFieldProblems(raw)
+    const first = STUDENT_FIELDS.map((field) => fieldProblems[field]).find(Boolean)
+    if (first) return problems.push({ row, fullName, messageKey: first })
 
+    const grade = parseGrade(raw.grade)
     prepared.push({
       row,
       fullName,
-      grade: grade || null,
+      grade: grade.valid ? grade.grade : null,
       username,
       usernameChosen: Boolean(username),
       pin: pin || generatePin(),
@@ -361,19 +359,15 @@ export async function updateStudentDetails(
   const student = await loadManageableStudent(actor, input.studentId)
   if (!student) return { status: 'error', messageKey: 'action.accounts.notFound' }
 
-  const fullName = input.fullName.trim().replace(/\s+/g, ' ')
-  const grade = input.grade.trim()
-  if (!fullName) return { status: 'error', messageKey: 'action.accounts.nameRequired' }
-  if (fullName.length > MAX_FULL_NAME_LENGTH) {
-    return { status: 'error', messageKey: 'action.accounts.nameTooLong' }
-  }
-  if (grade.length > MAX_GRADE_LENGTH) {
-    return { status: 'error', messageKey: 'action.accounts.gradeTooLong' }
-  }
+  const fullName = normalizeFullName(input.fullName)
+  const fieldProblems = studentFieldProblems({ ...input, username: '', pin: '' })
+  const first = STUDENT_FIELDS.map((field) => fieldProblems[field]).find(Boolean)
+  if (first) return { status: 'error', messageKey: first }
+  const grade = parseGrade(input.grade)
 
   const { error } = await admin
     .from('profiles')
-    .update({ full_name: fullName, grade: grade || null })
+    .update({ full_name: fullName, grade: grade.valid ? grade.grade : null })
     .eq('id', student.id)
   if (error) return { status: 'error', messageKey: 'action.accounts.updateFailed' }
 

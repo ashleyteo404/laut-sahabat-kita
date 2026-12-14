@@ -1,10 +1,10 @@
 'use client'
 
-import { Pencil, Trash2 } from 'lucide-react'
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { Pencil, Trash2, X } from 'lucide-react'
+import { type FormEvent, useActionState, useEffect, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { deleteStudentAction, updateStudentAction } from '@/app/actions/accounts'
-import { MAX_FULL_NAME_LENGTH, MAX_GRADE_LENGTH } from '@/lib/accounts/credentials'
+import { MAX_FULL_NAME_LENGTH, MAX_GRADE_LENGTH, parseGrade } from '@/lib/accounts/credentials'
 import { useActionMessage, useT } from '@/lib/i18n/client'
 import type { ActionState } from '@/lib/types'
 
@@ -49,6 +49,7 @@ export function StudentRowActions({
   const editDialog = useRef<HTMLDialogElement>(null)
   const deleteDialog = useRef<HTMLDialogElement>(null)
   const [acknowledged, setAcknowledged] = useState(false)
+  const [gradeInvalid, setGradeInvalid] = useState(false)
   const [updateState, updateAction] = useActionState(updateStudentAction, initialState)
   const [deleteState, deleteAction] = useActionState(deleteStudentAction, initialState)
 
@@ -61,6 +62,21 @@ export function StudentRowActions({
   useEffect(() => {
     if (deleteState.status === 'error') deleteDialog.current?.close()
   }, [deleteState])
+
+  function openEditDialog() {
+    setGradeInvalid(false)
+    editDialog.current?.showModal()
+  }
+
+  // Same rule the server applies; checked here so a typo is caught before anything is sent.
+  function handleEditSubmit(event: FormEvent<HTMLFormElement>) {
+    const grade = event.currentTarget.elements.namedItem('grade') as HTMLInputElement | null
+    if (grade && !parseGrade(grade.value).valid) {
+      event.preventDefault()
+      setGradeInvalid(true)
+      grade.focus()
+    }
+  }
 
   function openDeleteDialog() {
     setAcknowledged(false)
@@ -75,7 +91,7 @@ export function StudentRowActions({
           type="button"
           aria-label={t('accounts.edit.button')}
           title={t('accounts.edit.button')}
-          onClick={() => editDialog.current?.showModal()}
+          onClick={openEditDialog}
         >
           <Pencil aria-hidden="true" size={15} />
         </button>
@@ -133,15 +149,20 @@ export function StudentRowActions({
             aria-label={t('accounts.cancel')}
             onClick={() => editDialog.current?.close()}
           >
-            ×
+            <X aria-hidden="true" size={17} />
           </button>
         </div>
         <div className="modal-body">
           <p>{t('accounts.edit.intro')}</p>
-          <form action={updateAction}>
+          <form action={updateAction} onSubmit={handleEditSubmit}>
             <input type="hidden" name="studentId" value={student.id} />
             <div className="field">
-              <label htmlFor={`full-name-${student.id}`}>{t('accounts.col.fullName')}</label>
+              <label htmlFor={`full-name-${student.id}`}>
+                {t('accounts.col.fullName')}
+                <span className="required-mark" aria-hidden="true">
+                  *
+                </span>
+              </label>
               <input
                 id={`full-name-${student.id}`}
                 name="fullName"
@@ -161,7 +182,18 @@ export function StudentRowActions({
                 defaultValue={student.grade ?? ''}
                 maxLength={MAX_GRADE_LENGTH}
                 autoComplete="off"
+                aria-invalid={gradeInvalid ? true : undefined}
+                aria-describedby={gradeInvalid ? `grade-error-${student.id}` : undefined}
+                onBlur={(event) => setGradeInvalid(!parseGrade(event.currentTarget.value).valid)}
+                onChange={(event) => {
+                  if (gradeInvalid) setGradeInvalid(!parseGrade(event.currentTarget.value).valid)
+                }}
               />
+              {gradeInvalid ? (
+                <small className="form-error" id={`grade-error-${student.id}`}>
+                  {t('action.accounts.gradeInvalid')}
+                </small>
+              ) : null}
             </div>
             {updateState.status === 'error' ? (
               <p className="form-error" role="alert">
@@ -200,7 +232,7 @@ export function StudentRowActions({
             aria-label={t('accounts.cancel')}
             onClick={() => deleteDialog.current?.close()}
           >
-            ×
+            <X aria-hidden="true" size={17} />
           </button>
         </div>
         <div className="modal-body">

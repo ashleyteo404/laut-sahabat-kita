@@ -1,6 +1,6 @@
 'use client'
 
-import { CloudUpload, RotateCw, Trash2 } from 'lucide-react'
+import { CloudUpload, RotateCw, Trash2, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useActionMessage, useT } from '@/lib/i18n/client'
@@ -257,8 +257,13 @@ export function ActivityCard({
             <span className="eyebrow">{modeLabel}</span>
             <h2>{activity.title}</h2>
           </div>
-          <button className="close" type="button" onClick={() => dialogRef.current?.close()}>
-            ×
+          <button
+            className="close"
+            type="button"
+            aria-label={t('activity.close')}
+            onClick={() => dialogRef.current?.close()}
+          >
+            <X aria-hidden="true" size={17} />
           </button>
         </div>
         <div className="modal-body">
@@ -394,7 +399,7 @@ export function ActivityCard({
             aria-label={t('activity.cancel')}
             onClick={() => removeDialogRef.current?.close()}
           >
-            ×
+            <X aria-hidden="true" size={17} />
           </button>
         </div>
         <div className="modal-body">
