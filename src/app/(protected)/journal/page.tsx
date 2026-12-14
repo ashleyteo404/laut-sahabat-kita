@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function JournalPage() {
   await requireProfile(['student'])
   const [t, locale] = await Promise.all([getTranslator(), getLocale()])
-  const data = await getWorkspaceData()
+  const data = await getWorkspaceData({ evidenceUrls: true })
   const mine = data.submissions.filter((item) => item.student_id === data.profile.id)
   return (
     <div className="page">

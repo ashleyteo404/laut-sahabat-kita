@@ -116,43 +116,169 @@ function mapContent(
   return { islands, activities, badges }
 }
 
-export async function getWorkspaceData(): Promise<WorkspaceData> {
+type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>
+
+const EVIDENCE_URL_SECONDS = 3600
+
+/** One request signs every photo, instead of one request per submission. */
+async function signEvidenceUrls(
+  supabase: SupabaseServerClient,
+  paths: string[],
+): Promise<Map<string, string>> {
+  if (paths.length === 0) return new Map()
+  const { data, error } = await supabase.storage
+    .from('evidence')
+    .createSignedUrls(paths, EVIDENCE_URL_SECONDS)
+  if (error || !data) return new Map()
+  return new Map(
+    data.flatMap((entry) =>
+      entry.path && entry.signedUrl && !entry.error ? [[entry.path, entry.signedUrl] as const] : [],
+    ),
+  )
+}
+
+async function loadSubmissions(supabase: SupabaseServerClient, withEvidenceUrls: boolean) {
+  const result = await supabase
+    .from('submissions')
+    .select(
+      'id, client_submission_id, student_id, activity_id, reflection, evidence_path, status, review_note, created_at, reviewed_at',
+    )
+    .order('created_at', { ascending: false })
+  if (result.error) throw result.error
+
+  const rows = result.data ?? []
+  const evidenceUrls = withEvidenceUrls
+    ? await signEvidenceUrls(
+        supabase,
+        rows.flatMap((row) => (row.evidence_path ? [row.evidence_path] : [])),
+      )
+    : new Map<string, string>()
+  return { rows, evidenceUrls }
+}
+
+async function loadAwards(supabase: SupabaseServerClient): Promise<StudentBadge[]> {
+  const awardResult = await supabase
+    .from('student_badges')
+    .select('student_id, badge_id, award_tier, awarded_at')
+
+  if (awardResult.error && ['42703', 'PGRST204'].includes(awardResult.error.code)) {
+    const legacyAwards = await supabase
+      .from('student_badges')
+      .select('student_id, badge_id, awarded_at')
+    if (legacyAwards.error) throw legacyAwards.error
+    return (legacyAwards.data ?? []).map((award) => ({
+      ...award,
+      award_tier: 'learning' as BadgeTier,
+    }))
+  }
+  if (awardResult.error) throw awardResult.error
+  return (awardResult.data ?? []) as StudentBadge[]
+}
+
+interface RoleData {
+  sessions: LearningSession[]
+  attendance: SessionAttendance[]
+  studentLearning: StudentLearningSummary
+}
+
+const EMPTY_LEARNING: StudentLearningSummary = {
+  session_count: 0,
+  learning_minutes: 0,
+  habitats: [],
+}
+
+async function loadStaffSessions(supabase: SupabaseServerClient): Promise<RoleData> {
+  const [sessionResult, attendanceResult] = await Promise.all([
+    supabase
+      .from('learning_sessions')
+      .select(
+        'id, school_id, teacher_id, island_id, title, session_type, occurred_on, duration_minutes, habitat, teacher_reflection, field_observation, created_at',
+      )
+      .order('occurred_on', { ascending: false }),
+    supabase.from('session_attendance').select('session_id, student_id, present'),
+  ])
+
+  if (sessionResult.error || attendanceResult.error) {
+    return { sessions: [], attendance: [], studentLearning: EMPTY_LEARNING }
+  }
+  const attendance = (attendanceResult.data ?? []) as SessionAttendance[]
+  const sessions = (sessionResult.data ?? []).map((session) => ({
+    ...session,
+    attendanceCount: attendance.filter(
+      (record) => record.session_id === session.id && record.present,
+    ).length,
+  })) as LearningSession[]
+  return { sessions, attendance, studentLearning: EMPTY_LEARNING }
+}
+
+async function loadStudentLearning(supabase: SupabaseServerClient): Promise<RoleData> {
+  const summaryResult = await supabase.rpc('get_my_learning_record')
+  const summary = summaryResult.error
+    ? undefined
+    : (summaryResult.data?.[0] as StudentLearningSummaryRow | undefined)
+  return {
+    sessions: [],
+    attendance: [],
+    studentLearning: summary
+      ? {
+          session_count: Number(summary.session_count ?? 0),
+          learning_minutes: Number(summary.learning_minutes ?? 0),
+          habitats: Array.isArray(summary.habitats)
+            ? summary.habitats.filter((habitat): habitat is string => typeof habitat === 'string')
+            : [],
+        }
+      : EMPTY_LEARNING,
+  }
+}
+
+/**
+ * Everything a protected page shows. After the (request-cached) profile, every query runs in one
+ * parallel batch, so a page waits for about two database round trips instead of a chain of them.
+ *
+ * Signing private photo links is a further request, so only pages that display photos ask for it
+ * with `evidenceUrls`; elsewhere `evidenceUrl` is null.
+ */
+export async function getWorkspaceData(
+  options: { evidenceUrls?: boolean } = {},
+): Promise<WorkspaceData> {
   const profile = await requireProfile()
-  const [locale, t] = await Promise.all([getLocale(), getTranslator()])
-  const supabase = await createClient()
+  const [locale, t, supabase] = await Promise.all([getLocale(), getTranslator(), createClient()])
 
-  const [submissionResult, peopleResult, islandResult, activityResult, badgeResult] =
-    await Promise.all([
-      supabase
-        .from('submissions')
-        .select(
-          'id, client_submission_id, student_id, activity_id, reflection, evidence_path, status, review_note, created_at, reviewed_at',
-        )
-        .order('created_at', { ascending: false }),
-      supabase
-        .from('profiles')
-        .select(
-          'id, full_name, role, school_id, village, grade, username, joined_year, schools(id, name, village)',
-        )
-        .order('full_name'),
-      supabase
-        .from('islands')
-        .select('id, name, name_ind, tagline, tagline_ind, description, description_ind')
-        .order('sort_order'),
-      supabase
-        .from('activities')
-        .select(
-          'id, island_id, badge_id, title, title_ind, description, description_ind, mode, duration_minutes, steps, steps_ind',
-        )
-        .eq('published', true)
-        .order('sort_order'),
-      supabase
-        .from('badges')
-        .select('id, name, name_ind, description, description_ind, icon')
-        .order('name'),
-    ])
+  const [
+    submissionData,
+    peopleResult,
+    islandResult,
+    activityResult,
+    badgeResult,
+    awards,
+    roleData,
+  ] = await Promise.all([
+    loadSubmissions(supabase, options.evidenceUrls ?? false),
+    supabase
+      .from('profiles')
+      .select(
+        'id, full_name, role, school_id, village, grade, username, joined_year, schools(id, name, village)',
+      )
+      .order('full_name'),
+    supabase
+      .from('islands')
+      .select('id, name, name_ind, tagline, tagline_ind, description, description_ind')
+      .order('sort_order'),
+    supabase
+      .from('activities')
+      .select(
+        'id, island_id, badge_id, title, title_ind, description, description_ind, mode, duration_minutes, steps, steps_ind',
+      )
+      .eq('published', true)
+      .order('sort_order'),
+    supabase
+      .from('badges')
+      .select('id, name, name_ind, description, description_ind, icon')
+      .order('name'),
+    loadAwards(supabase),
+    profile.role === 'student' ? loadStudentLearning(supabase) : loadStaffSessions(supabase),
+  ])
 
-  if (submissionResult.error) throw submissionResult.error
   if (peopleResult.error) throw peopleResult.error
 
   const content =
@@ -168,88 +294,20 @@ export async function getWorkspaceData(): Promise<WorkspaceData> {
 
   const people = (peopleResult.data ?? []) as unknown as Profile[]
   const names = new Map(people.map((person) => [person.id, person.full_name]))
-  const submissions = (await Promise.all(
-    (submissionResult.data ?? []).map(async (submission) => {
-      const signedUrl = submission.evidence_path
-        ? await supabase.storage.from('evidence').createSignedUrl(submission.evidence_path, 3600)
-        : null
-
-      return {
-        ...submission,
-        evidenceUrl: signedUrl?.data?.signedUrl ?? null,
-        studentName: names.get(submission.student_id) ?? t('content.studentFallback'),
-      }
-    }),
-  )) as Submission[]
-
-  const awardResult = await supabase
-    .from('student_badges')
-    .select('student_id, badge_id, award_tier, awarded_at')
-  let awards: StudentBadge[]
-
-  if (awardResult.error && ['42703', 'PGRST204'].includes(awardResult.error.code)) {
-    const legacyAwards = await supabase
-      .from('student_badges')
-      .select('student_id, badge_id, awarded_at')
-    if (legacyAwards.error) throw legacyAwards.error
-    awards = (legacyAwards.data ?? []).map((award) => ({
-      ...award,
-      award_tier: 'learning' as BadgeTier,
-    }))
-  } else {
-    if (awardResult.error) throw awardResult.error
-    awards = (awardResult.data ?? []) as StudentBadge[]
-  }
-
-  let sessions: LearningSession[] = []
-  let attendance: SessionAttendance[] = []
-  let studentLearning: StudentLearningSummary = {
-    session_count: 0,
-    learning_minutes: 0,
-    habitats: [],
-  }
-  if (profile.role !== 'student') {
-    const [sessionResult, attendanceResult] = await Promise.all([
-      supabase
-        .from('learning_sessions')
-        .select(
-          'id, school_id, teacher_id, island_id, title, session_type, occurred_on, duration_minutes, habitat, teacher_reflection, field_observation, created_at',
-        )
-        .order('occurred_on', { ascending: false }),
-      supabase.from('session_attendance').select('session_id, student_id, present'),
-    ])
-
-    if (!sessionResult.error && !attendanceResult.error) {
-      attendance = (attendanceResult.data ?? []) as SessionAttendance[]
-      sessions = (sessionResult.data ?? []).map((session) => ({
-        ...session,
-        attendanceCount: attendance.filter(
-          (record) => record.session_id === session.id && record.present,
-        ).length,
-      })) as LearningSession[]
-    }
-  } else {
-    const summaryResult = await supabase.rpc('get_my_learning_record')
-    if (!summaryResult.error && summaryResult.data?.[0]) {
-      const summary = summaryResult.data[0] as StudentLearningSummaryRow
-      studentLearning = {
-        session_count: Number(summary.session_count ?? 0),
-        learning_minutes: Number(summary.learning_minutes ?? 0),
-        habitats: Array.isArray(summary.habitats)
-          ? summary.habitats.filter((habitat): habitat is string => typeof habitat === 'string')
-          : [],
-      }
-    }
-  }
+  const submissions = submissionData.rows.map((submission) => ({
+    ...submission,
+    evidenceUrl: submission.evidence_path
+      ? (submissionData.evidenceUrls.get(submission.evidence_path) ?? null)
+      : null,
+    studentName: names.get(submission.student_id) ?? t('content.studentFallback'),
+  })) as Submission[]
 
   return {
     profile,
     submissions,
     people,
     awards,
-    sessions,
-    attendance,
-    studentLearning,
+    ...roleData,
     ...content,
   }
 }
