@@ -157,7 +157,7 @@ SMTP before relying on it for real teachers.
   account is created.
 - A batch containing a duplicate username, an invalid PIN, or an already-taken username creates **no**
   accounts and marks the offending rows.
-- Grade accepts `5`, `5A`, `V`, `V-A` and `Kelas 5` (stored as `5` or `5A`) and rejects `7`, `VII`,
+- Class accepts `5`, `5A`, `V`, `V-A` and `Kelas 5` (stored as `5` or `5A`) and rejects `7`, `VII`,
   `abc` and `5AB`, both while typing and in the Edit dialog. Invalid fields are flagged when left, and
   Create accounts is not sent until they are fixed.
 - A new student signs in with username and PIN in both languages; staff still sign in with email.

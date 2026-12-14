@@ -1,7 +1,7 @@
 'use client'
 
 import { X } from 'lucide-react'
-import { useActionState, useRef } from 'react'
+import { useActionState, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { resetStudentPinAction } from '@/app/actions/accounts'
 import { useActionMessage, useT } from '@/lib/i18n/client'
@@ -30,7 +30,10 @@ export function ResetPinButton({
   const t = useT()
   const actionMessage = useActionMessage()
   const dialog = useRef<HTMLDialogElement>(null)
-  const newPin = state.status === 'success' ? state.pin : null
+  // Closing the dialog dismisses the result, so the PIN is shown once and a later reset can start.
+  const [dismissedState, setDismissedState] = useState<ResetPinState | null>(null)
+  const current = state === dismissedState ? initialState : state
+  const newPin = current.status === 'success' ? current.pin : null
 
   return (
     <div className="reset-pin">
@@ -38,22 +41,16 @@ export function ResetPinButton({
         {t('accounts.reset.button')}
       </button>
 
-      {/* Kept beside the row as well, so closing the dialog does not lose a PIN shown only once. */}
-      {newPin ? (
-        <span className="pin-reveal" role="status">
-          {t('accounts.reset.newPin')}: <strong className="credential">{newPin}</strong>
-          <small>{t('accounts.reset.shownOnce')}</small>
-        </span>
-      ) : null}
-      {state.status === 'error' ? (
+      {current.status === 'error' ? (
         <small className="form-error" role="alert">
-          {actionMessage(state.messageKey, state.messageValues)}
+          {actionMessage(current.messageKey, current.messageValues)}
         </small>
       ) : null}
 
       <dialog
         className="student-dialog"
         ref={dialog}
+        onClose={() => setDismissedState(state)}
         onClick={(event) => {
           if (event.target === dialog.current) dialog.current.close()
         }}
@@ -92,9 +89,9 @@ export function ResetPinButton({
               <p>{t('accounts.reset.body')}</p>
               <form action={action}>
                 <input type="hidden" name="studentId" value={studentId} />
-                {state.status === 'error' ? (
+                {current.status === 'error' ? (
                   <p className="form-error" role="alert">
-                    {actionMessage(state.messageKey, state.messageValues)}
+                    {actionMessage(current.messageKey, current.messageValues)}
                   </p>
                 ) : null}
                 <div className="modal-actions">

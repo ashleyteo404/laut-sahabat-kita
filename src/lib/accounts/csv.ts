@@ -6,7 +6,10 @@ import { MAX_STUDENTS_PER_BATCH } from '@/lib/accounts/credentials'
  * them again regardless.
  */
 
-export const CSV_COLUMNS = ['full_name', 'grade', 'username', 'pin'] as const
+export const CSV_COLUMNS = ['full_name', 'class', 'username', 'pin'] as const
+
+/** Earlier templates said `grade`, and Indonesian teachers may write `kelas`; all mean class. */
+const CLASS_HEADERS = ['class', 'grade', 'kelas']
 
 export interface StudentRowInput {
   fullName: string
@@ -128,7 +131,10 @@ export function parseStudentCsv(input: string): CsvParseResult {
 
   const [header, ...body] = records
   const columns = (header?.fields ?? []).map(normalizeHeader)
-  const indexOf = (name: (typeof CSV_COLUMNS)[number]) => columns.indexOf(name)
+  const indexOf = (name: (typeof CSV_COLUMNS)[number]) =>
+    name === 'class'
+      ? (CLASS_HEADERS.map((alias) => columns.indexOf(alias)).find((index) => index !== -1) ?? -1)
+      : columns.indexOf(name)
   if (indexOf('full_name') === -1) {
     return { rows: [], errors: [{ key: 'accounts.csv.missingColumn' }] }
   }
@@ -146,7 +152,7 @@ export function parseStudentCsv(input: string): CsvParseResult {
   for (const record of body) {
     const row = {
       fullName: read(record, 'full_name'),
-      grade: read(record, 'grade'),
+      grade: read(record, 'class'),
       username: read(record, 'username'),
       pin: read(record, 'pin'),
     }

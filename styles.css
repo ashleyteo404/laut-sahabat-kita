@@ -2073,16 +2073,6 @@ select:focus-visible {
   gap: 4px;
   justify-items: start;
 }
-.pin-reveal {
-  display: grid;
-  gap: 2px;
-  color: var(--teal);
-  font-size: 12px;
-}
-.pin-reveal small {
-  color: var(--muted);
-  font-size: 10px;
-}
 
 @media print {
   .sidebar,

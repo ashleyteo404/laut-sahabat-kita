@@ -658,7 +658,7 @@ export function AddStudentsForm({
                   </tr>
                   <tr>
                     <td>
-                      <code>grade</code>
+                      <code>class</code>
                     </td>
                     <td>{t('accounts.csvFormatNo')}</td>
                     <td>{t('accounts.csvFormatGrade')}</td>

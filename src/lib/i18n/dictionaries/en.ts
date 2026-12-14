@@ -180,7 +180,7 @@ export const enUiSource = {
   'session.habitatLabel': 'Habitat visited',
   'session.habitatPlaceholder': 'Mangrove, seagrass, reef…',
   'session.studentsLabel': 'Students present',
-  'session.grade': 'Grade {grade}',
+  'session.grade': 'Class {grade}',
   'session.noStudents': 'No students are assigned to this school yet.',
   'session.reflectionLabel': 'Teacher reflection',
   'session.reflectionPlaceholder': 'What worked well? What should change next time?',
@@ -195,10 +195,10 @@ export const enUiSource = {
   'accounts.schoolFixed': 'Students will be added to {school}.',
   'accounts.manualHeading': 'Enter students',
   'accounts.manualIntro':
-    'Fields marked * are required. Leave username and PIN blank and they will be created for you. Grade is 1–6, with an optional class letter such as 5A.',
+    'Fields marked * are required. Leave username and PIN blank and they will be created for you. Class is 1–6, with an optional letter such as 5A.',
   'accounts.col.row': '#',
   'accounts.col.fullName': 'Full name',
-  'accounts.col.grade': 'Grade',
+  'accounts.col.grade': 'Class',
   'accounts.col.username': 'Username',
   'accounts.col.pin': 'PIN',
   'accounts.removeRow': 'Remove row {row}',
@@ -223,7 +223,7 @@ export const enUiSource = {
   'accounts.csvFormatYes': 'Yes',
   'accounts.csvFormatNo': 'No',
   'accounts.csvFormatFullName': 'Student’s full name',
-  'accounts.csvFormatGrade': 'Grade 1–6, optionally with a class letter: 5, 5A or V-A',
+  'accounts.csvFormatGrade': 'Class 1–6, optionally with a letter: 5, 5A or V-A',
   'accounts.csvFormatUsername':
     '3–32 characters: lowercase letters, numbers, dot, dash or underscore. Leave blank to generate.',
   'accounts.csvFormatPin':
@@ -361,7 +361,7 @@ export const enUiSource = {
   'action.accounts.nameRequired': 'Full name is required.',
   'action.accounts.nameTooLong': 'Full name must be 80 characters or fewer.',
   'action.accounts.gradeInvalid':
-    'Grade must be 1–6, optionally with a class letter, for example 5 or 5A.',
+    'Class must be 1–6, optionally with a letter, for example 5 or 5A.',
   'action.accounts.usernameInvalid':
     'Username must be 3–32 characters: lowercase letters, numbers, dots, dashes or underscores.',
   'action.accounts.usernameDuplicate': 'This username is used more than once in the list.',
@@ -471,7 +471,7 @@ export const enServerSource = {
   'passport.intro':
     'A growing record of the places you explore, the questions you ask, and the care you show for the ocean.',
   'passport.label': 'Republic of ocean stewards · learner passport',
-  'passport.schoolGrade': '{school} · Grade {grade}',
+  'passport.schoolGrade': '{school} · Class {grade}',
   'passport.number': 'Passport no.',
   'passport.village': 'Home village',
   'passport.joined': 'Joined LSK',
