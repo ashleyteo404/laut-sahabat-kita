@@ -8,8 +8,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('meta.login.title') }
 }
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
   const t = await getTranslator()
+  const resetLinkInvalid = (await searchParams).reset === 'invalid'
   return (
     <main className="auth-page">
       <section className="auth-story">
@@ -31,6 +36,11 @@ export default async function LoginPage() {
         <div className="auth-locale">
           <LocaleSwitcher />
         </div>
+        {resetLinkInvalid ? (
+          <p className="auth-notice" role="alert">
+            {t('loginPage.resetLinkInvalid')}
+          </p>
+        ) : null}
         <LoginForm />
       </section>
     </main>
