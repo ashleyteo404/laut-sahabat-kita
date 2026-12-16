@@ -37,6 +37,8 @@ async function main() {
     ['learning/explorer badges', 'student_badges', 'award_tier'],
     ['bilingual content', 'islands', 'name_ind'],
     ['student usernames', 'profiles', 'username'],
+    ['multiple photos', 'submissions', 'evidence_paths'],
+    ['editing pending work', 'submissions', 'edited_at'],
     ['learning sessions', 'learning_sessions', 'id'],
     ['attendance', 'session_attendance', 'session_id'],
   ]

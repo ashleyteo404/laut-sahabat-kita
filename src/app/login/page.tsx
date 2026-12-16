@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { LoginForm } from '@/components/auth/login-form'
 import { LocaleSwitcher } from '@/components/i18n/locale-switcher'
+import { ClearOfflinePages } from '@/components/pwa/offline-pages'
 import { getTranslator } from '@/lib/i18n/server'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,6 +18,7 @@ export default async function LoginPage({
   const resetLinkInvalid = (await searchParams).reset === 'invalid'
   return (
     <main className="auth-page">
+      <ClearOfflinePages />
       <section className="auth-story">
         <div className="brand">
           <div className="brand-mark">≈</div>

@@ -1,4 +1,5 @@
 import { requireProfile } from '@/lib/auth'
+import { evidencePathsOf } from '@/lib/submissions/rules'
 import { getFallbackContent } from '@/lib/content'
 import { getLocale, getTranslator } from '@/lib/i18n/server'
 import type { Locale } from '@/lib/i18n/config'
@@ -141,7 +142,7 @@ async function loadSubmissions(supabase: SupabaseServerClient, withEvidenceUrls:
   const result = await supabase
     .from('submissions')
     .select(
-      'id, client_submission_id, student_id, activity_id, reflection, evidence_path, status, review_note, created_at, reviewed_at',
+      'id, client_submission_id, student_id, activity_id, reflection, evidence_path, evidence_paths, status, review_note, created_at, reviewed_at, edited_at',
     )
     .order('created_at', { ascending: false })
   if (result.error) throw result.error
@@ -150,7 +151,7 @@ async function loadSubmissions(supabase: SupabaseServerClient, withEvidenceUrls:
   const evidenceUrls = withEvidenceUrls
     ? await signEvidenceUrls(
         supabase,
-        rows.flatMap((row) => (row.evidence_path ? [row.evidence_path] : [])),
+        rows.flatMap((row) => evidencePathsOf(row)),
       )
     : new Map<string, string>()
   return { rows, evidenceUrls }
@@ -236,7 +237,7 @@ async function loadStudentLearning(supabase: SupabaseServerClient): Promise<Role
  * parallel batch, so a page waits for about two database round trips instead of a chain of them.
  *
  * Signing private photo links is a further request, so only pages that display photos ask for it
- * with `evidenceUrls`; elsewhere `evidenceUrl` is null.
+ * with `evidenceUrls`; elsewhere each submission's `evidenceUrls` is empty.
  */
 export async function getWorkspaceData(
   options: { evidenceUrls?: boolean } = {},
@@ -296,9 +297,15 @@ export async function getWorkspaceData(
   const names = new Map(people.map((person) => [person.id, person.full_name]))
   const submissions = submissionData.rows.map((submission) => ({
     ...submission,
-    evidenceUrl: submission.evidence_path
-      ? (submissionData.evidenceUrls.get(submission.evidence_path) ?? null)
-      : null,
+    evidence_paths: evidencePathsOf(submission),
+    evidenceUrls: evidencePathsOf(submission).flatMap((path) => {
+      const url = submissionData.evidenceUrls.get(path)
+      return url ? [url] : []
+    }),
+    evidence: evidencePathsOf(submission).map((path) => ({
+      path,
+      url: submissionData.evidenceUrls.get(path) ?? null,
+    })),
     studentName: names.get(submission.student_id) ?? t('content.studentFallback'),
   })) as Submission[]
 

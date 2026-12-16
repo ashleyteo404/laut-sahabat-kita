@@ -133,6 +133,32 @@ endpoint using [UptimeRobot monitoring](uptimerobot-monitoring.md).
 - A teacher cannot see or review a student from another school.
 - A JARI administrator can view programme reporting.
 - Sign-out clears the session and returns to login.
+- Clicking the avatar (top right) opens a menu showing the signed-in name with **Sign out**; Escape,
+  an outside click or navigating closes it. On a phone-width screen (760 px or narrower) the menu is
+  the way to sign out, for teachers and students.
+- A student's menu shows their username. A teacher's or administrator's menu has **Change password**,
+  which opens the new-password page; **← Back to Overview** leaves it unchanged.
+- On a phone-width screen the language switch and **Install app** leave the top bar and appear in the
+  menu instead; on a wider screen they stay in the top bar and the menu does not repeat them.
+- As a student, save an activity while offline (DevTools → Network → Offline), then open the menu: it
+  says the activity has not been sent, and **Sign out** opens a dialog with **Cancel** and **Sign out
+  anyway**. Cancelling keeps you signed in.
+- A field activity accepts up to five photos, picked several at a time. Each shows as a thumbnail
+  with its size and a remove button (a shimmer shows while it is prepared); a sixth is refused.
+- The reflection counter counts down to 100 characters; submitting with fewer is refused.
+- Online and field work both show **Waiting for teacher approval** after sending, with the photos
+  still visible. The teacher's review card shows the whole reflection and every photo.
+- An upload the server refused shows **Edit and resend**, which puts the reflection and photos back
+  into the form.
+- Work waiting for approval has **Edit**: change the reflection, remove sent photos, add new ones and
+  **Save changes**, which closes the dialog. The teacher's card then says "edited" with the date.
+  Offline, the edit is saved on the device and sends when the connection returns. Once the teacher
+  approves or returns it, **Edit** disappears, and an edit still queued then is refused with "Your
+  teacher has already reviewed this" and can only be removed.
+- Dialogs are centred with a gap on every side at all widths, and only the body scrolls.
+- Open the app online once, then go offline (DevTools → Network → Offline): every menu page opens,
+  including ones not visited yet. Signing out and in as someone else never shows the first user's
+  pages offline.
 
 ### Staff password reset
 

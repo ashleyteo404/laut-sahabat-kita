@@ -62,15 +62,15 @@ export function ReviewCard({
   }, [state.status, router])
   return (
     <article className="review-card expanded">
-      {submission.evidenceUrl ? (
+      {submission.evidenceUrls[0] ? (
         <a
           className="thumb"
-          href={submission.evidenceUrl}
+          href={submission.evidenceUrls[0]}
           target="_blank"
           rel="noreferrer"
           aria-label={t('review.openEvidence', { name: submission.studentName })}
           style={{
-            backgroundImage: `url(${submission.evidenceUrl})`,
+            backgroundImage: `url(${submission.evidenceUrls[0]})`,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
           }}
@@ -83,18 +83,30 @@ export function ReviewCard({
           {submission.studentName} · {activity.title}
         </strong>
         <span>
-          {formatDate(submission.created_at, locale)} · {submission.reflection}
+          {formatDate(submission.created_at, locale)}
+          {submission.edited_at
+            ? ` · ${t('review.edited', { date: formatDate(submission.edited_at, locale) })}`
+            : null}
         </span>
-        {submission.evidenceUrl && (
-          <a
-            className="evidence-link"
-            href={submission.evidenceUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t('review.viewPhoto')}
-          </a>
-        )}
+        {/* Shown in full: the teacher is approving this text. */}
+        <p className="review-reflection">{submission.reflection}</p>
+        {submission.evidenceUrls.length ? (
+          <div className="review-photos">
+            {submission.evidenceUrls.map((url, index) => (
+              <a
+                key={url}
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={t('review.openPhoto', {
+                  number: index + 1,
+                  name: submission.studentName,
+                })}
+                style={{ backgroundImage: `url(${url})` }}
+              />
+            ))}
+          </div>
+        ) : null}
       </div>
       {submission.status === 'pending' ? (
         <form action={action} className="review-form">

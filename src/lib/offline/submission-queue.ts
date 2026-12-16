@@ -15,6 +15,16 @@ export interface QueuedSubmission {
   studentId: string
   activityId: string
   reflection: string
+  /** Up to five photos, already shrunk on the device. For an edit, only the newly added ones. */
+  photos?: QueuedPhoto[]
+  /** Set when this is an edit to work already sent: the submission it changes. */
+  editOf?: string | null
+  /** For an edit, the already-sent photos to keep, by storage path. */
+  keepPaths?: string[]
+  /**
+   * The single photo of an item saved by an earlier app version. Read through `queuedPhotos`; new
+   * items leave these null. The IndexedDB version stays at 1 because no index or keyPath changed.
+   */
   photo: Blob | null
   photoName: string | null
   photoType: string | null
@@ -28,6 +38,19 @@ export interface QueuedSubmission {
    */
   lastErrorKey?: ActionMessageKey | null
   lastErrorValues?: Record<string, string | number> | null
+}
+
+export interface QueuedPhoto {
+  blob: Blob
+  name: string
+}
+
+/** A queued item's photos, whichever app version saved it. */
+export function queuedPhotos(submission: QueuedSubmission): QueuedPhoto[] {
+  if (submission.photos?.length) return submission.photos
+  return submission.photo
+    ? [{ blob: submission.photo, name: submission.photoName ?? 'field-photo.jpg' }]
+    : []
 }
 
 export interface SubmissionSyncResult {
@@ -146,15 +169,24 @@ async function recordSyncFailure(
   )
 }
 
+/** An edit changes work already on the server (PATCH); anything else is new work (POST). */
+function methodFor(submission: QueuedSubmission) {
+  return submission.editOf ? 'PATCH' : 'POST'
+}
+
 function formDataFor(submission: QueuedSubmission) {
   const formData = new FormData()
+  if (submission.editOf) {
+    formData.set('submissionId', submission.editOf)
+    // Names the new photos, so a retried edit overwrites nothing and duplicates nothing.
+    formData.set('editId', submission.id)
+    for (const path of submission.keepPaths ?? []) formData.append('keep', path)
+  }
   formData.set('activityId', submission.activityId)
   formData.set('clientSubmissionId', submission.id)
   formData.set('studentId', submission.studentId)
   formData.set('reflection', submission.reflection)
-  if (submission.photo) {
-    formData.set('photo', submission.photo, submission.photoName ?? 'field-photo.jpg')
-  }
+  for (const photo of queuedPhotos(submission)) formData.append('photo', photo.blob, photo.name)
   return formData
 }
 
@@ -172,7 +204,7 @@ async function performSync(
     let response: Response
     try {
       response = await fetch('/api/submissions', {
-        method: 'POST',
+        method: methodFor(submission),
         body: formDataFor(submission),
         credentials: 'include',
         headers: { Accept: 'application/json' },

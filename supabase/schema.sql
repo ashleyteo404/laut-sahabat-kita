@@ -194,7 +194,7 @@ create table if not exists public.submissions (
   client_submission_id uuid not null default gen_random_uuid(),
   student_id uuid not null references public.profiles(id) on delete cascade,
   activity_id text not null references public.activities(id),
-  reflection text not null check (char_length(trim(reflection)) >= 10),
+  reflection text not null check (char_length(trim(reflection)) >= 1),
   evidence_path text,
   status public.submission_status not null default 'pending',
   review_note text,
@@ -208,6 +208,24 @@ update public.submissions set client_submission_id = gen_random_uuid()
 where client_submission_id is null;
 alter table public.submissions alter column client_submission_id set default gen_random_uuid();
 alter table public.submissions alter column client_submission_id set not null;
+
+-- Reflections: the table only refuses blank text. The 100-character minimum applies when work is
+-- submitted (see the trigger below), because a table check is re-tested on every update and would
+-- stop teachers approving older, shorter reflections.
+alter table public.submissions drop constraint if exists submissions_reflection_check;
+alter table public.submissions
+  add constraint submissions_reflection_check check (char_length(trim(reflection)) >= 1);
+
+-- Several photos per submission. `evidence_path` stays, holding the first photo, for older readers.
+alter table public.submissions add column if not exists evidence_paths text[] not null default '{}';
+update public.submissions set evidence_paths = array[evidence_path]
+where evidence_path is not null and cardinality(evidence_paths) = 0;
+alter table public.submissions drop constraint if exists submissions_evidence_paths_check;
+alter table public.submissions
+  add constraint submissions_evidence_paths_check check (cardinality(evidence_paths) <= 5);
+
+-- When the pupil last changed the work, so a teacher can see it moved on since it was sent.
+alter table public.submissions add column if not exists edited_at timestamptz;
 
 create table if not exists public.student_badges (
   id uuid primary key default gen_random_uuid(),
@@ -388,8 +406,7 @@ revoke all on function private.can_manage_session(uuid) from public;
 grant execute on function private.can_manage_school(uuid) to authenticated;
 grant execute on function private.can_manage_session(uuid) to authenticated;
 
--- Students cannot choose approval state. Online learning is completed
--- immediately; field evidence always enters the teacher queue.
+-- Students cannot choose approval state: every submission waits for a teacher.
 create or replace function public.enforce_submission_state()
 returns trigger
 language plpgsql
@@ -412,21 +429,37 @@ begin
       and activity_id = new.activity_id
       and status in ('pending', 'approved')
   ) then raise exception 'This activity already has an active or approved submission'; end if;
-  if activity_mode = 'field' then
-    if new.evidence_path is null
-      or private.path_owner(new.evidence_path) is distinct from new.student_id then
-      raise exception 'Field activities require student-owned photo evidence';
-    end if;
-    if not exists (
-      select 1 from storage.objects object
-      where object.bucket_id = 'evidence' and object.name = new.evidence_path
-    ) then
-      raise exception 'Field activity photo evidence was not uploaded';
-    end if;
+  if char_length(trim(new.reflection)) < 100 then
+    raise exception 'Reflections need at least 100 characters';
   end if;
-  new.status := case when activity_mode = 'online' then 'approved' else 'pending' end;
+
+  -- An older app version sends a single path only.
+  if cardinality(new.evidence_paths) = 0 and new.evidence_path is not null then
+    new.evidence_paths := array[new.evidence_path];
+  end if;
+  if exists (
+    select 1 from unnest(new.evidence_paths) as photo(path)
+    where private.path_owner(photo.path) is distinct from new.student_id
+  ) then
+    raise exception 'Photo evidence must belong to the student';
+  end if;
+  if exists (
+    select 1 from unnest(new.evidence_paths) as photo(path)
+    where not exists (
+      select 1 from storage.objects object
+      where object.bucket_id = 'evidence' and object.name = photo.path
+    )
+  ) then
+    raise exception 'Photo evidence was not uploaded';
+  end if;
+  if activity_mode = 'field' and cardinality(new.evidence_paths) = 0 then
+    raise exception 'Field activities require student-owned photo evidence';
+  end if;
+  new.evidence_path := new.evidence_paths[1];
+
+  new.status := 'pending';
   new.reviewed_by := null;
-  new.reviewed_at := case when activity_mode = 'online' then now() else null end;
+  new.reviewed_at := null;
   new.review_note := null;
   return new;
 end;
@@ -464,7 +497,8 @@ create trigger after_submission_insert
   for each row execute procedure public.award_online_badge();
 
 -- The only browser-callable approval operation. It verifies the reviewer is a
--- teacher from the student's school before updating or awarding anything.
+-- teacher from the student's school before updating or awarding anything, and awards
+-- the badge tier that matches the activity: learning for online, explorer for field.
 create or replace function public.review_submission(
   p_submission_id uuid,
   p_approve boolean,
@@ -476,6 +510,7 @@ security definer set search_path = ''
 as $$
 declare target public.submissions;
 declare activity_badge text;
+declare activity_tier public.badge_tier;
 begin
   select * into target from public.submissions where id = p_submission_id for update;
   if target.id is null then raise exception 'Submission not found'; end if;
@@ -490,9 +525,12 @@ begin
   where id = p_submission_id;
 
   if p_approve then
-    select badge_id into activity_badge from public.activities where id = target.activity_id;
+    select badge_id,
+           case when mode = 'field' then 'explorer'::public.badge_tier else 'learning'::public.badge_tier end
+      into activity_badge, activity_tier
+    from public.activities where id = target.activity_id;
     insert into public.student_badges (student_id, badge_id, award_tier, source_submission_id, awarded_by)
-    values (target.student_id, activity_badge, 'explorer', target.id, (select auth.uid()))
+    values (target.student_id, activity_badge, activity_tier, target.id, (select auth.uid()))
     on conflict (student_id, badge_id, award_tier) do nothing;
   end if;
 end;
@@ -500,6 +538,77 @@ $$;
 
 revoke all on function public.review_submission(uuid, boolean, text) from public;
 grant execute on function public.review_submission(uuid, boolean, text) to authenticated;
+
+-- The only way to change a submission. It repeats the insert trigger's rules, and refuses once a
+-- teacher has reviewed the work (errcode LSK01), so nothing approved or returned can change after.
+-- Returns the photo paths the edit dropped, for the caller to delete from Storage.
+create or replace function public.edit_pending_submission(
+  p_submission_id uuid,
+  p_reflection text,
+  p_evidence_paths text[]
+)
+returns text[]
+language plpgsql
+security definer set search_path = ''
+as $$
+declare target public.submissions;
+declare activity_mode public.learning_mode;
+declare new_paths text[] := coalesce(p_evidence_paths, '{}');
+declare old_paths text[];
+begin
+  select * into target from public.submissions where id = p_submission_id for update;
+  if target.id is null or target.student_id is distinct from (select auth.uid()) then
+    raise exception 'Submission not found';
+  end if;
+  if target.status <> 'pending' then
+    raise exception 'Submission has already been reviewed' using errcode = 'LSK01';
+  end if;
+  if char_length(trim(coalesce(p_reflection, ''))) < 100 then
+    raise exception 'Reflections need at least 100 characters';
+  end if;
+  if char_length(trim(p_reflection)) > 2000 then
+    raise exception 'Reflections can be at most 2000 characters';
+  end if;
+  if cardinality(new_paths) > 5 then raise exception 'At most five photos'; end if;
+  if exists (
+    select 1 from unnest(new_paths) as photo(path)
+    where private.path_owner(photo.path) is distinct from target.student_id
+  ) then
+    raise exception 'Photo evidence must belong to the student';
+  end if;
+  if exists (
+    select 1 from unnest(new_paths) as photo(path)
+    where not exists (
+      select 1 from storage.objects object
+      where object.bucket_id = 'evidence' and object.name = photo.path
+    )
+  ) then
+    raise exception 'Photo evidence was not uploaded';
+  end if;
+  select mode into activity_mode from public.activities where id = target.activity_id;
+  if activity_mode = 'field' and cardinality(new_paths) = 0 then
+    raise exception 'Field activities require student-owned photo evidence';
+  end if;
+
+  old_paths := case
+    when cardinality(target.evidence_paths) > 0 then target.evidence_paths
+    when target.evidence_path is not null then array[target.evidence_path]
+    else '{}'::text[]
+  end;
+
+  update public.submissions
+  set reflection = trim(p_reflection),
+      evidence_paths = new_paths,
+      evidence_path = new_paths[1],
+      edited_at = now()
+  where id = p_submission_id;
+
+  return array(select path from unnest(old_paths) as old(path) where not (path = any(new_paths)));
+end;
+$$;
+
+revoke all on function public.edit_pending_submission(uuid, text, text[]) from public;
+grant execute on function public.edit_pending_submission(uuid, text, text[]) to authenticated;
 
 create or replace function public.create_learning_session(
   p_title text,

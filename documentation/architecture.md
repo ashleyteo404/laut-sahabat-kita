@@ -145,8 +145,9 @@ sequenceDiagram
 ```
 
 The client UUID and unique database index make retries idempotent if the server commits but the
-device never receives the response. Online activities become approved immediately and receive a
-learning badge. Field activities remain pending until teacher review.
+device never receives the response. Every submission, online or field, stays pending until a teacher
+reviews it. Approval awards a learning badge for an online activity and an explorer badge for a field
+activity. Field work carries one to five photos, shrunk on the device before it is queued.
 
 ### Teacher review
 

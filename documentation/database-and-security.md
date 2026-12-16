@@ -36,29 +36,30 @@ Security decisions follow these rules:
 | `islands`            | Gili Bidara, Gili Range, Gili Sarang content containers.                               | Stable text IDs are referenced by activities and sessions.                                                                                                                                                                              |
 | `badges`             | Initial learning/explorer achievement definitions.                                     | Activities reference one badge definition.                                                                                                                                                                                              |
 | `activities`         | Online and field guidebook activities.                                                 | Published activities belong to an island and badge; steps are JSON arrays.                                                                                                                                                              |
-| `submissions`        | Student reflection, optional/private evidence path, review state, and idempotency key. | Reflection minimum is enforced; client UUID is unique per student; only one pending/approved row per student/activity.                                                                                                                  |
+| `submissions`        | Student reflection, optional/private evidence path, review state, and idempotency key. | Reflection must be non-blank; client UUID is unique per student; only one pending/approved row per student/activity.                                                                                                                    |
 | `student_badges`     | Award event for a learning or explorer tier.                                           | Unique per student/badge/tier; may reference its source submission and reviewer.                                                                                                                                                        |
 | `learning_sessions`  | Teacher-recorded lesson/field delivery.                                                | Belongs to the staff member's school and may reference an island.                                                                                                                                                                       |
 | `session_attendance` | Student presence in a learning session.                                                | Composite primary key prevents duplicate attendance.                                                                                                                                                                                    |
 
 ## Database functions and triggers
 
-| Function                          | Invocation                  | Responsibility                                                                                       |
-| --------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `handle_new_user`                 | Auth insert trigger         | Creates a safe student profile. It does not accept a role from user metadata.                        |
-| `private.is_student`              | RLS/Storage helper          | Confirms the current profile is a student.                                                           |
-| `private.is_teacher`              | RLS helper                  | Confirms the current profile is teacher or administrator.                                            |
-| `private.can_review_student`      | RLS/RPC helper              | Enforces same-school teacher or global-administrator review scope.                                   |
-| `private.can_manage_school`       | RLS helper                  | Enforces same-school teacher or global-administrator session visibility.                             |
-| `private.can_manage_session`      | RLS helper                  | Resolves a session to its managed school.                                                            |
-| `private.path_owner`              | Storage helper              | Safely parses the first private-object path segment as a UUID.                                       |
-| `enforce_submission_state`        | Before submission insert    | Validates student/activity/evidence, rejects duplicate active work, and derives online/field status. |
-| `award_online_badge`              | After submission insert     | Awards the appropriate badge tier when an inserted row is approved.                                  |
-| `review_submission`               | Authenticated RPC           | Locks and reviews a pending row, records reviewer/time, and awards an explorer badge on approval.    |
-| `create_learning_session`         | Authenticated RPC           | Validates staff school, inserts a session, and filters attendance to students in that school.        |
-| `get_my_learning_record`          | Authenticated RPC           | Returns only the caller's session count, learning minutes, and distinct habitats.                    |
-| `project_healthcheck`             | Anonymous/authenticated RPC | Returns only `true` for external availability monitoring.                                            |
-| `offline_submission_schema_ready` | Anonymous/authenticated RPC | Returns a boolean indicating whether offline idempotency schema objects exist.                       |
+| Function                          | Invocation                  | Responsibility                                                                                                                                                                                           |
+| --------------------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `handle_new_user`                 | Auth insert trigger         | Creates a safe student profile. It does not accept a role from user metadata.                                                                                                                            |
+| `private.is_student`              | RLS/Storage helper          | Confirms the current profile is a student.                                                                                                                                                               |
+| `private.is_teacher`              | RLS helper                  | Confirms the current profile is teacher or administrator.                                                                                                                                                |
+| `private.can_review_student`      | RLS/RPC helper              | Enforces same-school teacher or global-administrator review scope.                                                                                                                                       |
+| `private.can_manage_school`       | RLS helper                  | Enforces same-school teacher or global-administrator session visibility.                                                                                                                                 |
+| `private.can_manage_session`      | RLS helper                  | Resolves a session to its managed school.                                                                                                                                                                |
+| `private.path_owner`              | Storage helper              | Safely parses the first private-object path segment as a UUID.                                                                                                                                           |
+| `enforce_submission_state`        | Before submission insert    | Validates student/activity/evidence (up to five owned, uploaded photos; at least one for field work), requires a 100-character reflection, rejects duplicate active work, and sets every row to pending. |
+| `award_online_badge`              | After submission insert     | Awards the badge tier if an inserted row is approved. Since every row now starts pending, it no longer fires in practice.                                                                                |
+| `review_submission`               | Authenticated RPC           | Locks and reviews a pending row, records reviewer/time, and awards the activity's tier (learning for online, explorer for field) on approval.                                                            |
+| `edit_pending_submission`         | Authenticated RPC           | Lets a pupil change the reflection and photos of their own pending work, with the same rules as a new submission; refuses (`LSK01`) once reviewed and returns the dropped photo paths.                   |
+| `create_learning_session`         | Authenticated RPC           | Validates staff school, inserts a session, and filters attendance to students in that school.                                                                                                            |
+| `get_my_learning_record`          | Authenticated RPC           | Returns only the caller's session count, learning minutes, and distinct habitats.                                                                                                                        |
+| `project_healthcheck`             | Anonymous/authenticated RPC | Returns only `true` for external availability monitoring.                                                                                                                                                |
+| `offline_submission_schema_ready` | Anonymous/authenticated RPC | Returns a boolean indicating whether offline idempotency schema objects exist.                                                                                                                           |
 
 `SECURITY DEFINER` functions set an empty search path and fully qualify database objects. Execute
 permissions are revoked from `public` unless anonymous access is an intentional part of the
@@ -107,6 +108,8 @@ Focused upgrades, in order, are:
 5. `supabase/migrations/20260911_translation_audit_followups.sql`
 6. `supabase/migrations/20260914_student_usernames.sql`
 7. `supabase/migrations/20260916_service_role_profile_grants.sql`
+8. `supabase/migrations/20261217_review_all_work_multi_photo.sql`
+9. `supabase/migrations/20261218_edit_pending_submissions.sql`
 
 `service_role` bypasses row-level security but still needs table privileges, and this schema grants
 explicitly rather than relying on Supabase's default privileges. Without the grants in migration 7,

@@ -1,6 +1,12 @@
 const CACHE_PREFIX = 'lsk-'
-const SHELL_CACHE = `${CACHE_PREFIX}shell-v5`
-const ASSET_CACHE = `${CACHE_PREFIX}assets-v5`
+const SHELL_CACHE = `${CACHE_PREFIX}shell-v6`
+const ASSET_CACHE = `${CACHE_PREFIX}assets-v6`
+// Saved copies of the signed-in user's pages, so the installed app opens any page offline. They hold
+// that user's own data, so the cache records whose they are and is emptied for anyone else.
+const PAGE_CACHE = `${CACHE_PREFIX}pages-v1`
+const PAGE_OWNER_KEY = '/__lsk-page-owner'
+// Pages that are never saved: signing in and account recovery must always come from the network.
+const UNSAVED_PAGES = ['/login', '/forgot-password', '/reset-password', '/auth']
 const OFFLINE_URL = '/offline.html'
 const OFFLINE_DATABASE = 'lsk-offline'
 const OFFLINE_DATABASE_VERSION = 1
@@ -63,13 +69,24 @@ async function accessOutbox(mode, operation) {
 
 function submissionFormData(submission) {
   const formData = new FormData()
+  // An edit to work already sent: see submission-queue.ts, which this mirrors.
+  if (submission.editOf) {
+    formData.set('submissionId', submission.editOf)
+    formData.set('editId', submission.id)
+    ;(submission.keepPaths || []).forEach((path) => formData.append('keep', path))
+  }
   formData.set('activityId', submission.activityId)
   formData.set('clientSubmissionId', submission.id)
   formData.set('studentId', submission.studentId)
   formData.set('reflection', submission.reflection)
-  if (submission.photo) {
-    formData.set('photo', submission.photo, submission.photoName || 'field-photo.jpg')
-  }
+  // Items saved by an earlier app version hold a single `photo` instead of `photos`.
+  const photos =
+    submission.photos && submission.photos.length
+      ? submission.photos
+      : submission.photo
+        ? [{ blob: submission.photo, name: submission.photoName || 'field-photo.jpg' }]
+        : []
+  photos.forEach((photo) => formData.append('photo', photo.blob, photo.name))
   return formData
 }
 
@@ -90,7 +107,7 @@ async function syncSubmissionOutbox() {
     let response
     try {
       response = await fetch('/api/submissions', {
-        method: 'POST',
+        method: submission.editOf ? 'PATCH' : 'POST',
         body: submissionFormData(submission),
         credentials: 'include',
         headers: { Accept: 'application/json' },
@@ -136,6 +153,99 @@ async function syncSubmissionOutbox() {
   if (retryNeeded) throw new Error('Submission sync will retry later.')
 }
 
+function isSavablePage(url) {
+  return (
+    url.origin === self.location.origin &&
+    !UNSAVED_PAGES.some((path) => url.pathname === path || url.pathname.startsWith(`${path}/`))
+  )
+}
+
+/** A full page for the signed-in user: not an error, and not a redirect to sign-in. */
+function isSavableResponse(response) {
+  return (
+    response.ok &&
+    !response.redirected &&
+    (response.headers.get('content-type') || '').includes('text/html')
+  )
+}
+
+async function pageOwner(cache) {
+  const record = await cache.match(PAGE_OWNER_KEY)
+  return record ? record.text() : null
+}
+
+/**
+ * Saves a fresh copy of each page, plus the scripts and styles it loads, so pages the pupil has not
+ * opened yet also work offline. Starts over when a different user is signed in.
+ */
+async function savePages(owner, paths) {
+  let saved = 0
+  let cache = await caches.open(PAGE_CACHE)
+  if ((await pageOwner(cache)) !== owner) {
+    await caches.delete(PAGE_CACHE)
+    cache = await caches.open(PAGE_CACHE)
+    await cache.put(PAGE_OWNER_KEY, new Response(owner))
+  }
+
+  const assets = new Set()
+  for (const path of paths) {
+    const url = new URL(path, self.location.origin)
+    if (!isSavablePage(url)) continue
+    let response
+    try {
+      response = await fetch(url, { credentials: 'include', headers: { Accept: 'text/html' } })
+    } catch {
+      return saved // Offline again: keep the copies already saved.
+    }
+    // Signed out meanwhile: nothing here may outlive the session.
+    if (response.redirected && new URL(response.url).pathname === '/login') {
+      await caches.delete(PAGE_CACHE)
+      return 0
+    }
+    if (!isSavableResponse(response)) continue
+    const html = await response.clone().text()
+    await cache.put(url.pathname, response)
+    saved += 1
+    for (const match of html.matchAll(/\/_next\/static\/[^"'\s)\\]+/g)) assets.add(match[0])
+  }
+
+  const assetCache = await caches.open(ASSET_CACHE)
+  await Promise.all(
+    [...assets].map(async (asset) => {
+      if (await assetCache.match(asset)) return
+      try {
+        const response = await fetch(asset)
+        if (response.ok) await assetCache.put(asset, response)
+      } catch {
+        // A missing file only affects that page offline; the next save tries again.
+      }
+    }),
+  )
+  return saved
+}
+
+/**
+ * Network first, so an online pupil always sees the latest page; the saved copy, and only then the
+ * offline page, when there is no connection.
+ */
+async function navigate(request) {
+  const url = new URL(request.url)
+  const cache = await caches.open(PAGE_CACHE)
+  try {
+    const response = await fetch(request)
+    if (isSavablePage(url) && isSavableResponse(response) && (await pageOwner(cache))) {
+      void cache.put(url.pathname, response.clone())
+    }
+    return response
+  } catch {
+    // Saved by path, so a filtered link such as /explore?island=bidara opens the saved /explore.
+    return (
+      (await cache.match(url.pathname, { ignoreVary: true, ignoreSearch: true })) ||
+      (await caches.match(OFFLINE_URL))
+    )
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.addAll(PRECACHE)))
 })
@@ -148,7 +258,9 @@ self.addEventListener('activate', (event) => {
         Promise.all(
           keys
             .filter(
-              (key) => key.startsWith(CACHE_PREFIX) && ![SHELL_CACHE, ASSET_CACHE].includes(key),
+              (key) =>
+                key.startsWith(CACHE_PREFIX) &&
+                ![SHELL_CACHE, ASSET_CACHE, PAGE_CACHE].includes(key),
             )
             .map((key) => caches.delete(key)),
         ),
@@ -160,6 +272,23 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting()
   if (event.data?.type === 'SYNC_SUBMISSIONS') event.waitUntil(syncSubmissionOutbox())
+  if (
+    event.data?.type === 'SAVE_PAGES' &&
+    typeof event.data.owner === 'string' &&
+    Array.isArray(event.data.paths)
+  ) {
+    // Replies with how many pages were saved, so the page only counts a save that happened.
+    const reply = event.ports[0]
+    event.waitUntil(
+      savePages(
+        event.data.owner,
+        event.data.paths.filter((p) => typeof p === 'string'),
+      )
+        .then((saved) => reply?.postMessage({ saved }))
+        .catch(() => reply?.postMessage({ saved: 0 })),
+    )
+  }
+  if (event.data?.type === 'CLEAR_PAGES') event.waitUntil(caches.delete(PAGE_CACHE))
 })
 
 self.addEventListener('sync', (event) => {
@@ -173,7 +302,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
 
   if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).catch(() => caches.match(OFFLINE_URL)))
+    event.respondWith(navigate(event.request))
     return
   }
 
