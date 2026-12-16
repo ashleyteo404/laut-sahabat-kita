@@ -42,6 +42,7 @@ npm run dev
 npm run format:check
 npm run lint
 npm run typecheck
+npm test
 npm run build
 npm start
 npm run db:check
@@ -92,5 +93,5 @@ Optional Free-plan availability monitoring is documented in
 An UptimeRobot-ready application and database endpoint is documented in
 [documentation/uptimerobot-monitoring.md](documentation/uptimerobot-monitoring.md).
 
-Use Node.js 20.19 or newer and npm 10 or newer. The complete development and release workflow is in
+Use Node.js 22.12 or newer (current LTS recommended) and npm 10 or newer. The complete development and release workflow is in
 [documentation/development-and-operations.md](documentation/development-and-operations.md).

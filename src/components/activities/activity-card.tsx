@@ -1,6 +1,6 @@
 'use client'
 
-import { CloudUpload, RotateCw, Trash2 } from 'lucide-react'
+import { CloudUpload, RotateCw, Trash2, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useActionMessage, useT } from '@/lib/i18n/client'
@@ -56,6 +56,7 @@ export function ActivityCard({
   studentId: string
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const removeDialogRef = useRef<HTMLDialogElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
   const reflectionRef = useRef<HTMLTextAreaElement>(null)
   const router = useRouter()
@@ -207,7 +208,7 @@ export function ActivityCard({
 
   async function discardQueuedSubmission() {
     if (!queuedSubmission) return
-    if (!window.confirm(t('activity.confirmRemove'))) return
+    removeDialogRef.current?.close()
     try {
       await removeQueuedSubmission(queuedSubmission.id)
       setQueuedSubmission(null)
@@ -253,11 +254,15 @@ export function ActivityCard({
       >
         <div className="modal-head">
           <div>
-            <span className="eyebrow">{modeLabel}</span>
             <h2>{activity.title}</h2>
           </div>
-          <button className="close" type="button" onClick={() => dialogRef.current?.close()}>
-            ×
+          <button
+            className="close"
+            type="button"
+            aria-label={t('activity.close')}
+            onClick={() => dialogRef.current?.close()}
+          >
+            <X aria-hidden="true" size={17} />
           </button>
         </div>
         <div className="modal-body">
@@ -310,7 +315,7 @@ export function ActivityCard({
                       className="btn outline sm"
                       type="button"
                       disabled={saving}
-                      onClick={discardQueuedSubmission}
+                      onClick={() => removeDialogRef.current?.showModal()}
                     >
                       <Trash2 size={14} /> {t('activity.queued.remove')}
                     </button>
@@ -373,6 +378,42 @@ export function ActivityCard({
               </div>
             </form>
           )}
+        </div>
+      </dialog>
+      <dialog
+        className="activity-dialog"
+        ref={removeDialogRef}
+        onClick={(event) => {
+          if (event.target === removeDialogRef.current) removeDialogRef.current.close()
+        }}
+      >
+        <div className="modal-head">
+          <div>
+            <h2>{t('activity.confirmRemoveTitle')}</h2>
+          </div>
+          <button
+            className="close"
+            type="button"
+            aria-label={t('activity.cancel')}
+            onClick={() => removeDialogRef.current?.close()}
+          >
+            <X aria-hidden="true" size={17} />
+          </button>
+        </div>
+        <div className="modal-body">
+          <p>{t('activity.confirmRemove')}</p>
+          <div className="modal-actions">
+            <button
+              className="btn outline"
+              type="button"
+              onClick={() => removeDialogRef.current?.close()}
+            >
+              {t('activity.cancel')}
+            </button>
+            <button className="btn danger-solid" type="button" onClick={discardQueuedSubmission}>
+              {t('activity.queued.remove')}
+            </button>
+          </div>
         </div>
       </dialog>
     </>

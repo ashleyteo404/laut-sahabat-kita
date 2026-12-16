@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DashboardPage() {
-  const data = await getWorkspaceData()
+  const data = await getWorkspaceData({ evidenceUrls: true })
   return data.profile.role === 'student' ? (
     <StudentDashboard data={data} />
   ) : (

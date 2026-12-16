@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Node.js **20.19 or newer** (Node.js 22 LTS is a suitable team baseline)
+- Node.js **22.12 or newer** (the current LTS release is the recommended team baseline; Node.js 20 is end-of-life)
 - npm 10 or newer
 - A Supabase project with permission to run SQL and manage Auth users
 - A modern browser; Chrome/Edge is useful for PWA and offline testing
@@ -44,6 +44,7 @@ See [Credential handling](database-and-security.md#credential-handling).
 | `npm start`            | Serve the completed production build.                                                  |
 | `npm run lint`         | Run Next.js Core Web Vitals and TypeScript ESLint rules.                               |
 | `npm run typecheck`    | Run strict TypeScript checking without writing output.                                 |
+| `npm test`             | Run the Vitest unit tests once (`npm run test:watch` re-runs them on save).            |
 | `npm run format`       | Format maintained files with Prettier.                                                 |
 | `npm run format:check` | Verify formatting without changing files.                                              |
 | `npm run db:check`     | Check remote Supabase tables and required offline schema without printing credentials. |
@@ -58,6 +59,7 @@ Before merging or deploying, run:
 npm run format:check
 npm run lint
 npm run typecheck
+npm test
 npm run i18n:check
 npm run build
 npm audit
@@ -91,7 +93,7 @@ the check before investigating project/configuration mismatch.
 
 ## Deployment
 
-1. Select a platform that supports Next.js 16 and Node 20.19+.
+1. Select a platform that supports Next.js 16 and Node 22.12+, and run it in the same region as the Supabase project (Singapore).
 2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in encrypted platform
    environment settings.
 3. Set a random `UPTIME_HEALTHCHECK_TOKEN` when external health monitoring is enabled.
@@ -157,12 +159,21 @@ SMTP before relying on it for real teachers.
   account is created.
 - A batch containing a duplicate username, an invalid PIN, or an already-taken username creates **no**
   accounts and marks the offending rows.
+- Class accepts `5`, `5A`, `V`, `V-A` and `Kelas 5` (stored as `5` or `5A`) and rejects `7`, `VII`,
+  `abc` and `5AB`, both while typing and in the Edit dialog. Invalid fields are flagged when left, and
+  Create accounts is not sent until they are fixed.
 - A new student signs in with username and PIN in both languages; staff still sign in with email.
 - A teacher's students land in the teacher's school even if the request is altered to send another
   school; a student account cannot call either account action.
 - Reset PIN: the old PIN stops working and the new one works; a teacher cannot reset a PIN for
   another school's student.
 - With `SUPABASE_SECRET_KEY` unset, Add students shows "not set up" and the rest of the app works.
+- **Edit:** correcting a name or grade on the Students page saves and appears in the table; the
+  student's username and PIN keep working afterwards.
+- **Delete:** a student with no work can be deleted, and their sign-in stops working. A student
+  with a submission, badge or recorded attendance shows the blocked note instead, and a forged
+  delete request for one is refused by the server.
+- A teacher cannot edit or delete another school's student.
 
 ### Learning workflow
 

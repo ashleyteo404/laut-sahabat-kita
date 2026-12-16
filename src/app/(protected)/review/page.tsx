@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ReviewPage() {
   await requireProfile(['teacher', 'jari_admin'])
   const t = await getTranslator()
-  const data = await getWorkspaceData()
+  const data = await getWorkspaceData({ evidenceUrls: true })
   const pending = data.submissions.filter((item) => item.status === 'pending')
   const reviewed = data.submissions.filter((item) => item.status !== 'pending')
   return (

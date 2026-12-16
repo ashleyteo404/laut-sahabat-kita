@@ -81,8 +81,10 @@ user cannot bypass the UI by calling Supabase directly.
 3. An unauthenticated page request redirects to `/login`; API requests are allowed through so they
    can return structured `401` responses.
 4. The protected layout resolves the profile and renders the role-specific application shell.
-5. `getWorkspaceData()` performs concurrent RLS-scoped queries and supplies a typed view model to
-   the route.
+5. `getWorkspaceData()` runs every RLS-scoped query in one concurrent batch after the cached profile
+   (about two database round trips per page) and supplies a typed view model to the route. Private
+   photo links are signed in a single batch request, and only for routes that display photos
+   (dashboard, review, journal), which pass `evidenceUrls: true`.
 
 Staff sign in with an email address. Students sign in with a username and 6-digit PIN:
 `src/app/actions/auth.ts` treats an identifier without `@` as a username and maps it to a

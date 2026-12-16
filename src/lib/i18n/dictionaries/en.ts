@@ -135,7 +135,9 @@ export const enUiSource = {
   'activity.queued.autoUpload': 'It will upload automatically when internet access returns.',
   'activity.queued.syncNow': 'Sync now',
   'activity.queued.remove': 'Remove',
-  'activity.confirmRemove': 'Remove this saved submission and its photo from this device?',
+  'activity.confirmRemoveTitle': 'Remove saved work?',
+  'activity.confirmRemove':
+    'This removes the saved reflection and its photo from this device. It has not reached your teacher yet, so it cannot be recovered.',
   'activity.photoLabel': 'Photo evidence',
   'activity.photoPrompt': 'Tap to add a field photo',
   'activity.photoHint': 'JPG, PNG, or WebP · maximum 3 MB',
@@ -145,6 +147,7 @@ export const enUiSource = {
   'activity.draftNote':
     'Draft text is saved on this device. Submitting also stores the photo offline.',
   'activity.cancel': 'Cancel',
+  'activity.close': 'Close',
   'activity.saved': 'Saved safely on this device. It will upload when internet access returns.',
   'activity.uploadedField': 'Uploaded and sent to your teacher.',
   'activity.uploadedOnline': 'Uploaded and completed.',
@@ -177,7 +180,7 @@ export const enUiSource = {
   'session.habitatLabel': 'Habitat visited',
   'session.habitatPlaceholder': 'Mangrove, seagrass, reef…',
   'session.studentsLabel': 'Students present',
-  'session.grade': 'Grade {grade}',
+  'session.grade': 'Class {grade}',
   'session.noStudents': 'No students are assigned to this school yet.',
   'session.reflectionLabel': 'Teacher reflection',
   'session.reflectionPlaceholder': 'What worked well? What should change next time?',
@@ -192,13 +195,12 @@ export const enUiSource = {
   'accounts.schoolFixed': 'Students will be added to {school}.',
   'accounts.manualHeading': 'Enter students',
   'accounts.manualIntro':
-    'Only the full name is required. Leave username and PIN blank and they will be created for you.',
+    'Fields marked * are required. Leave username and PIN blank and they will be created for you. Class is 1–6, with an optional letter such as 5A.',
   'accounts.col.row': '#',
   'accounts.col.fullName': 'Full name',
-  'accounts.col.grade': 'Grade',
+  'accounts.col.grade': 'Class',
   'accounts.col.username': 'Username',
   'accounts.col.pin': 'PIN',
-  'accounts.autoPlaceholder': 'auto',
   'accounts.removeRow': 'Remove row {row}',
   'accounts.addRow': '+ Add row',
   'accounts.rowLimit': 'Up to {max} students at a time.',
@@ -206,10 +208,12 @@ export const enUiSource = {
   'accounts.submit': 'Create accounts',
   'accounts.submitPending': 'Creating accounts…',
   'accounts.csvHeading': 'Upload a CSV file',
+  'accounts.csvButton': 'Upload CSV',
   'accounts.csvIntro':
     'Upload a class list to fill the table. You can check and edit every row before creating accounts.',
   'accounts.csvChoose': 'Tap to choose a CSV file',
-  'accounts.csvLoaded': '{count} rows loaded from {file}. Check them in the table above.',
+  'accounts.csvLoaded':
+    '{count} rows loaded from {file}. Check them in the table before creating accounts.',
   'accounts.csvFormatHeading': 'Required file format',
   'accounts.csvFormatHeader':
     'The first row must contain the column names below. Column order does not matter.',
@@ -219,7 +223,7 @@ export const enUiSource = {
   'accounts.csvFormatYes': 'Yes',
   'accounts.csvFormatNo': 'No',
   'accounts.csvFormatFullName': 'Student’s full name',
-  'accounts.csvFormatGrade': 'Class or grade, for example 5',
+  'accounts.csvFormatGrade': 'Class 1–6, optionally with a letter: 5, 5A or V-A',
   'accounts.csvFormatUsername':
     '3–32 characters: lowercase letters, numbers, dot, dash or underscore. Leave blank to generate.',
   'accounts.csvFormatPin':
@@ -234,21 +238,41 @@ export const enUiSource = {
   'accounts.csv.tooManyRows': 'The file has more than {max} students. Split it into smaller files.',
   'accounts.csv.unclosedQuote': 'Line {line}: a quotation mark is not closed.',
   'accounts.csv.unreadable': 'The file could not be read.',
-  'accounts.results.heading': 'Accounts created',
+  'accounts.results.heading': 'Accounts created ({count})',
   'accounts.results.warning':
     'Print or write down these PINs now. They are shown only once and cannot be viewed again. A lost PIN can be reset from the Students page.',
   'accounts.results.signInHint': 'Students sign in to the app with their username and PIN.',
   'accounts.results.print': 'Print',
   'accounts.results.download': 'Download sign-in details (CSV)',
   'accounts.results.addMore': 'Add more students',
-  'accounts.results.failedHeading': 'Not created',
+  'accounts.results.failedHeading': 'Not created ({count})',
   'accounts.results.problem': 'Problem',
   'accounts.reset.button': 'Reset PIN',
+  'accounts.reset.title': 'Reset the PIN for {name}?',
+  'accounts.reset.body':
+    'A new 6-digit PIN is created and shown once. Their current PIN stops working straight away, so tell them the new one.',
+  'accounts.reset.confirmButton': 'Create new PIN',
   'accounts.reset.pending': 'Resetting…',
-  'accounts.reset.confirm': 'Create a new PIN for {name}? Their current PIN will stop working.',
+  'accounts.reset.doneBody': 'Give this PIN to the student. Their previous PIN no longer works.',
   'accounts.reset.newPin': 'New PIN',
   'accounts.reset.shownOnce': 'Shown once. Write it down now.',
   'accounts.emailSignIn': 'Email sign-in',
+  'accounts.cancel': 'Cancel',
+  'accounts.close': 'Close',
+  'accounts.edit.button': 'Edit',
+  'accounts.edit.title': 'Edit {name}',
+  'accounts.edit.intro':
+    'Only the name and class change here. Their username and PIN stay the same.',
+  'accounts.edit.save': 'Save changes',
+  'accounts.edit.saving': 'Saving…',
+  'accounts.delete.button': 'Delete',
+  'accounts.delete.title': 'Delete {name}?',
+  'accounts.delete.body':
+    'Their account and sign-in are removed. Nothing about this student is kept.',
+  'accounts.delete.acknowledge': 'I understand this cannot be undone.',
+  'accounts.delete.confirmButton': 'Delete student',
+  'accounts.delete.pending': 'Deleting…',
+  'accounts.delete.blocked': 'Students with saved work cannot be deleted.',
 
   // ── Sign-in results ──
   'action.login.invalidIdentifier': 'Enter your email address or username.',
@@ -336,7 +360,8 @@ export const enUiSource = {
   'action.accounts.fixRows': 'No accounts were created. Fix the rows marked below and try again.',
   'action.accounts.nameRequired': 'Full name is required.',
   'action.accounts.nameTooLong': 'Full name must be 80 characters or fewer.',
-  'action.accounts.gradeTooLong': 'Grade must be 10 characters or fewer.',
+  'action.accounts.gradeInvalid':
+    'Class must be 1–6, optionally with a letter, for example 5 or 5A.',
   'action.accounts.usernameInvalid':
     'Username must be 3–32 characters: lowercase letters, numbers, dots, dashes or underscores.',
   'action.accounts.usernameDuplicate': 'This username is used more than once in the list.',
@@ -349,6 +374,13 @@ export const enUiSource = {
   'action.accounts.resetDone': 'New PIN created.',
   'action.accounts.resetNotAllowed': 'You can only reset PINs for students in your school.',
   'action.accounts.resetFailed': 'The PIN could not be reset. Try again.',
+  'action.accounts.notFound': 'That student is not in your school.',
+  'action.accounts.updated': 'Student details saved.',
+  'action.accounts.updateFailed': 'The changes could not be saved. Try again.',
+  'action.accounts.deleted': 'Student deleted.',
+  'action.accounts.deleteHasWork':
+    'This student already has saved work, so the account cannot be deleted.',
+  'action.accounts.deleteFailed': 'The student could not be deleted. Try again.',
 } as const
 
 export const enServerSource = {
@@ -439,7 +471,7 @@ export const enServerSource = {
   'passport.intro':
     'A growing record of the places you explore, the questions you ask, and the care you show for the ocean.',
   'passport.label': 'Republic of ocean stewards · learner passport',
-  'passport.schoolGrade': '{school} · Grade {grade}',
+  'passport.schoolGrade': '{school} · Class {grade}',
   'passport.number': 'Passport no.',
   'passport.village': 'Home village',
   'passport.joined': 'Joined LSK',
@@ -494,6 +526,7 @@ export const enServerSource = {
   'students.col.badges': 'Badges',
   'students.col.username': 'Username',
   'students.col.signIn': 'Sign-in',
+  'students.col.manage': 'Manage',
   'students.addButton': 'Add students',
   'students.emptyTitle': 'No students assigned',
   'students.emptyBody': 'Use Add students to create accounts for your class.',
