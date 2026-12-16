@@ -60,7 +60,14 @@ export interface Submission {
   activity_id: string
   reflection: string
   evidence_path: string | null
-  evidenceUrl: string | null
+  /** Every photo, in the order the pupil added them. */
+  evidence_paths: string[]
+  /** Signed links matching `evidence_paths`, only on pages that ask for them; otherwise empty. */
+  evidenceUrls: string[]
+  /** Each photo with its signed link (null where links were not requested), for editing. */
+  evidence: { path: string; url: string | null }[]
+  /** When the pupil last edited it while it waited for review; null if never. */
+  edited_at: string | null
   status: SubmissionStatus
   review_note: string | null
   created_at: string

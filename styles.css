@@ -195,19 +195,23 @@ select:focus-visible {
     serif;
   color: var(--deep);
 }
+/* On narrow screens the title wraps rather than squeezing the buttons. */
+.topbar > div:first-child {
+  min-width: 0;
+}
 .top-actions {
   display: flex;
+  flex-shrink: 0;
   gap: 10px;
   align-items: center;
 }
 .profile-chip {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: grid;
+  place-items: center;
   border: 1px solid var(--line);
-  border-radius: 30px;
+  border-radius: 50%;
   background: var(--paper);
-  padding: 5px 12px 5px 5px;
+  padding: 3px;
 }
 .avatar {
   flex: 0 0 auto;
@@ -220,16 +224,6 @@ select:focus-visible {
   color: var(--deep);
   font-weight: 850;
   font-size: 13px;
-}
-.profile-chip strong {
-  font-size: 12px;
-  display: block;
-}
-.profile-chip small {
-  display: block;
-  color: var(--muted);
-  margin-top: 1px;
-  font-size: 10px;
 }
 .page {
   max-width: 1280px;
@@ -623,6 +617,7 @@ select:focus-visible {
 }
 .activity-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 .activity-row {
@@ -1115,12 +1110,25 @@ select:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.review-info .evidence-link {
-  display: inline-block;
-  margin-top: 5px;
-  color: var(--teal);
-  font-size: 9px;
-  font-weight: 800;
+.review-reflection {
+  margin: 6px 0 0;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.review-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.review-photos a {
+  width: 56px;
+  height: 56px;
+  border-radius: 9px;
+  background: #e3eeea center / cover no-repeat;
 }
 .evidence-thumb {
   background-size: cover;
@@ -1216,20 +1224,28 @@ select:focus-visible {
 .activity-dialog,
 .student-dialog {
   width: min(580px, calc(100% - 32px));
-  max-height: 90vh;
-  padding: 0;
-  overflow: auto;
+  max-height: min(90vh, calc(100% - 32px));
+  /* Bottom padding keeps the body's scrollbar clear of the rounded corner. */
+  padding: 0 0 18px;
+  overflow: hidden;
   border: 0;
   border-radius: 24px;
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 25px 80px rgba(0, 0, 0, 0.25);
 }
+.activity-dialog[open],
+.student-dialog[open] {
+  /* Only while open: a closed dialog must keep the browser's display: none. */
+  display: flex;
+  flex-direction: column;
+}
 .activity-dialog::backdrop,
 .student-dialog::backdrop {
   background: rgba(4, 38, 35, 0.64);
 }
 .modal-head {
+  flex: 0 0 auto;
   padding: 23px 25px 17px;
   display: flex;
   align-items: center;
@@ -1257,7 +1273,15 @@ select:focus-visible {
   color: var(--ink);
 }
 .modal-body {
-  padding: 23px 25px 26px;
+  flex: 1 1 auto;
+  min-height: 0;
+  /* Only the body scrolls, so the title and close button stay put and the scrollbar sits below the
+     header instead of running into the rounded corners. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c5d9d2 transparent;
+  padding: 23px 25px 8px;
 }
 .modal-body > p {
   color: var(--muted);
@@ -1294,7 +1318,8 @@ select:focus-visible {
 .field {
   margin-top: 15px;
 }
-.field label {
+.field label,
+.field .field-label {
   display: block;
   color: var(--deep);
   font-size: 11px;
@@ -1343,6 +1368,116 @@ select:focus-visible {
   color: var(--muted);
   margin-top: 4px;
   font-size: 9px;
+}
+.upload.compact {
+  padding: 12px;
+}
+.upload-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.photo-grid.saved {
+  /* Centred like the heading and text around it, however many photos there are. */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 16px auto;
+}
+.photo-grid.saved > * {
+  flex: 0 0 104px;
+}
+.photo-grid .photo-thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+}
+.photo-grid a {
+  display: block;
+  border-radius: 10px;
+}
+.photo-tile {
+  position: relative;
+  margin: 0;
+}
+.photo-tile figcaption {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+  text-align: center;
+}
+.photo-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(4, 38, 35, 0.72);
+  color: white;
+  cursor: pointer;
+}
+.photo-remove:hover,
+.photo-remove:focus-visible {
+  background: rgba(4, 38, 35, 0.92);
+}
+.reflection-count {
+  display: block;
+  margin-top: 6px;
+  color: #a1402c;
+  font-size: 10px;
+  font-weight: 700;
+}
+.reflection-count.ok {
+  color: var(--teal);
+}
+/* Photo previews show a shimmer until the image has decoded. */
+.photo-thumb {
+  flex: 0 0 auto;
+  display: block;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #e3eeea 0%, #f4f9f7 50%, #e3eeea 100%) 0 0 / 200% 100%;
+  animation: photo-shimmer 1.2s ease-in-out infinite;
+}
+.photo-thumb.loaded {
+  animation: none;
+  background: #e3eeea;
+}
+.photo-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.photo-thumb.loaded img {
+  opacity: 1;
+}
+@keyframes photo-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-thumb {
+    animation: none;
+  }
 }
 .modal-actions {
   display: flex;
@@ -1759,6 +1894,9 @@ select:focus-visible {
   .locale-switcher {
     padding: 4px;
   }
+  .top-actions {
+    gap: 8px;
+  }
   .locale-switcher svg {
     display: none;
   }
@@ -1780,13 +1918,14 @@ select:focus-visible {
   .top-title {
     font-size: 17px;
   }
-  .profile-chip {
-    border: 0;
-    background: transparent;
-    padding-right: 0;
-  }
-  .profile-chip > div:last-child {
+  /* Language and install move into the profile menu on phones. */
+  .top-actions > .locale-switcher,
+  .top-actions > .pwa-install-control {
     display: none;
+  }
+  /* More specific than the base rule below, which hides this section on wider screens. */
+  .profile-menu-panel .profile-menu-phone {
+    display: grid;
   }
   .pwa-install-button {
     width: 40px;
@@ -1905,10 +2044,15 @@ select:focus-visible {
   }
   .activity-dialog,
   .student-dialog {
-    width: 100%;
-    max-height: 92vh;
-    margin: auto 0 0;
-    border-radius: 24px 24px 0 0;
+    width: calc(100% - 24px);
+    max-height: calc(100% - 24px);
+    border-radius: 20px;
+  }
+  .modal-head {
+    padding: 18px 18px 14px;
+  }
+  .modal-body {
+    padding: 18px 18px 6px;
   }
   .review-form {
     grid-column: 2;
@@ -1959,6 +2103,13 @@ select:focus-visible {
 }
 
 @media (max-width: 420px) {
+  .top-actions {
+    gap: 6px;
+  }
+  .top-title {
+    font-size: 15px;
+    line-height: 1.2;
+  }
   .stat-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -2268,4 +2419,132 @@ select:focus-visible {
 .field .form-error {
   display: block;
   margin-top: 6px;
+}
+
+/* ── Profile menu ── */
+.profile-menu {
+  position: relative;
+}
+button.profile-chip {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button.profile-chip:hover,
+button.profile-chip[aria-expanded='true'] {
+  border-color: var(--sea);
+}
+.profile-menu-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  min-width: 230px;
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 18px 50px rgba(4, 38, 35, 0.18);
+}
+.profile-menu-identity {
+  padding: 8px 10px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.profile-menu-identity strong {
+  display: block;
+  color: var(--deep);
+  font-size: 13px;
+}
+.profile-menu-identity small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.profile-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--deep);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.profile-menu-item:hover,
+.profile-menu-item:focus-visible {
+  background: #f1f6f3;
+}
+a.profile-menu-item {
+  text-decoration: none;
+}
+.profile-menu-item.danger {
+  color: #a1402c;
+}
+.profile-menu-identity .profile-menu-username {
+  margin-top: 6px;
+  color: var(--deep);
+  font-weight: 700;
+}
+/* Shown only on phones (see the 760px query), where these leave the top bar. */
+.profile-menu-phone {
+  display: none;
+  gap: 8px;
+  padding: 4px 0 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.profile-menu-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 10px;
+  color: var(--deep);
+  font-size: 13px;
+  font-weight: 700;
+}
+.profile-menu-phone .pwa-install-button {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 9px 10px;
+  font-size: 13px;
+}
+.profile-menu-phone .pwa-install-button span {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+}
+.profile-menu-phone .pwa-install-help {
+  position: static;
+  display: block;
+  width: auto;
+  margin-top: 6px;
+  box-shadow: none;
+}
+.profile-menu-warning {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0;
+  padding: 10px;
+  border: 1px solid #e4bd68;
+  border-radius: 10px;
+  background: #fff5d7;
+  color: var(--deep);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.profile-menu-warning svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
 }

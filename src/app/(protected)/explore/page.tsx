@@ -26,7 +26,8 @@ function filterHref(island: string, mode: string) {
 export default async function ExplorePage({ searchParams }: ExplorePageProps) {
   await requireProfile(['student'])
   const t = await getTranslator()
-  const data = await getWorkspaceData()
+  // Signed photo links let a pupil see what they sent while it waits for their teacher.
+  const data = await getWorkspaceData({ evidenceUrls: true })
   const { activities, islands } = data
   const params = await searchParams
   const island = islands.some((item) => item.id === params.island) ? params.island! : 'all'

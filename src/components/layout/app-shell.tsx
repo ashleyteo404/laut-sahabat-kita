@@ -17,10 +17,11 @@ import {
 } from 'lucide-react'
 import { signOutAction } from '@/app/actions/auth'
 import { LocaleSwitcher } from '@/components/i18n/locale-switcher'
+import { OfflinePages } from '@/components/pwa/offline-pages'
 import { OfflineSyncStatus } from '@/components/pwa/offline-sync-status'
+import { ProfileMenu } from '@/components/layout/profile-menu'
 import { PwaInstallButton } from '@/components/pwa/pwa-status'
 import { useT } from '@/lib/i18n/client'
-import { initials } from '@/lib/utils'
 import type { UiMessageKey } from '@/lib/i18n/dictionaries/en'
 import type { Profile, UserRole } from '@/lib/types'
 
@@ -68,6 +69,7 @@ export function AppShell({ profile, children }: { profile: Profile; children: Re
 
   return (
     <div className="app-shell">
+      <OfflinePages owner={profile.id} paths={items.map((item) => item.href)} />
       <aside className="sidebar">
         <Link className="brand" href="/dashboard">
           <div className="brand-mark">≈</div>
@@ -105,26 +107,24 @@ export function AppShell({ profile, children }: { profile: Profile; children: Re
             {profile.role === 'student' ? <OfflineSyncStatus studentId={profile.id} /> : null}
             <LocaleSwitcher />
             <PwaInstallButton />
-            <div
-              className="profile-chip"
-              aria-label={t('shell.profileLabel', { name: profile.full_name, role })}
-            >
-              <div className="avatar">{initials(profile.full_name)}</div>
-              <div>
-                <strong>{profile.full_name}</strong>
-                <small>
-                  {profile.role === 'student'
-                    ? t('shell.subtitle.student')
-                    : t('shell.affiliation', {
-                        role:
-                          profile.role === 'jari_admin'
-                            ? t('roleTitle.jariAdmin')
-                            : t('roleTitle.teacher'),
-                        school: profile.schools?.name ?? t('brand.schoolFallback'),
-                      })}
-                </small>
-              </div>
-            </div>
+            <ProfileMenu
+              name={profile.full_name}
+              username={profile.role === 'student' ? profile.username : null}
+              studentId={profile.role === 'student' ? profile.id : undefined}
+              canChangePassword={profile.role !== 'student'}
+              label={t('shell.profileLabel', { name: profile.full_name, role })}
+              subtitle={
+                profile.role === 'student'
+                  ? t('shell.subtitle.student')
+                  : t('shell.affiliation', {
+                      role:
+                        profile.role === 'jari_admin'
+                          ? t('roleTitle.jariAdmin')
+                          : t('roleTitle.teacher'),
+                      school: profile.schools?.name ?? t('brand.schoolFallback'),
+                    })
+              }
+            />
           </div>
         </header>
         {children}

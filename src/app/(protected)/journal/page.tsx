@@ -45,14 +45,14 @@ export default async function JournalPage() {
               if (!activity) return null
               return (
                 <article className="activity-row journal-entry" key={item.id}>
-                  {item.evidenceUrl ? (
+                  {item.evidenceUrls[0] ? (
                     <a
                       className="activity-ico evidence-thumb"
-                      href={item.evidenceUrl}
+                      href={item.evidenceUrls[0]}
                       target="_blank"
                       rel="noreferrer"
                       aria-label={t('journal.openPhoto', { title: activity.title })}
-                      style={{ backgroundImage: `url(${item.evidenceUrl})` }}
+                      style={{ backgroundImage: `url(${item.evidenceUrls[0]})` }}
                     />
                   ) : (
                     <span className="activity-ico">{activity.icon}</span>

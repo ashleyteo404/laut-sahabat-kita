@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useActionState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { updatePasswordAction } from '@/app/actions/password'
@@ -60,6 +61,9 @@ export function ResetPasswordForm({ email }: { email: string | null }) {
         />
       </div>
       <SubmitButton />
+      <Link className="text-btn auth-back" href="/dashboard">
+        {t('reset.backToDashboard')}
+      </Link>
     </form>
   )
 }
