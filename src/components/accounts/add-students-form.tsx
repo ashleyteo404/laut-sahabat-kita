@@ -31,6 +31,7 @@ import {
 import { useActionMessage, useT } from '@/lib/i18n/client'
 import type { ActionMessageKey } from '@/lib/i18n/dictionaries/en'
 import type { CreateStudentsState } from '@/lib/types'
+import { todayInLombok } from '@/lib/utils'
 
 interface EditableRow extends StudentRowInput {
   key: number
@@ -306,7 +307,7 @@ export function AddStudentsForm({
   if (showResults) {
     const downloadCredentials = () =>
       downloadCsv(
-        `student-accounts-${new Date().toISOString().slice(0, 10)}.csv`,
+        `student-accounts-${todayInLombok()}.csv`,
         toCsv(
           CSV_COLUMNS,
           state.created.map((student) => [

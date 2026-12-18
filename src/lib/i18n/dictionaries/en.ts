@@ -183,11 +183,10 @@ export const enUiSource = {
   // ── Review card ──
   'review.approve': 'Approve',
   'review.return': 'Return for changes',
-  'review.openEvidence': 'Open evidence from {name}',
   'review.openPhoto': 'Open photo {number} from {name}',
   'review.edited': 'edited {date}',
-  'review.noteLabel': 'Optional review note',
-  'review.notePlaceholder': 'Optional feedback',
+  'review.noteLabel': 'Note for the student (optional)',
+  'review.notePlaceholder': 'Note for the student (optional). They see it in their journal.',
 
   // ── Session form ──
   'session.titleLabel': 'Session title',

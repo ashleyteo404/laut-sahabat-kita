@@ -22,23 +22,11 @@ function DecisionButtons() {
   const t = useT()
   return (
     <div className="review-actions">
-      <button
-        className="approve"
-        name="decision"
-        value="approve"
-        disabled={pending}
-        title={t('review.approve')}
-      >
-        ✓
+      <button className="approve" name="decision" value="approve" disabled={pending}>
+        <span aria-hidden="true">✓</span> {t('review.approve')}
       </button>
-      <button
-        className="reject"
-        name="decision"
-        value="return"
-        disabled={pending}
-        title={t('review.return')}
-      >
-        ↶
+      <button className="reject" name="decision" value="return" disabled={pending}>
+        <span aria-hidden="true">↶</span> {t('review.return')}
       </button>
     </div>
   )
@@ -62,22 +50,10 @@ export function ReviewCard({
   }, [state.status, router])
   return (
     <article className="review-card expanded">
-      {submission.evidenceUrls[0] ? (
-        <a
-          className="thumb"
-          href={submission.evidenceUrls[0]}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={t('review.openEvidence', { name: submission.studentName })}
-          style={{
-            backgroundImage: `url(${submission.evidenceUrls[0]})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-          }}
-        />
-      ) : (
-        <div className="thumb">{activity.icon}</div>
-      )}
+      {/* Always the activity's icon: the photos are listed in full under the reflection. */}
+      <div className="thumb" aria-hidden="true">
+        {activity.icon}
+      </div>
       <div className="review-info">
         <strong>
           {submission.studentName} · {activity.title}
@@ -111,9 +87,10 @@ export function ReviewCard({
       {submission.status === 'pending' ? (
         <form action={action} className="review-form">
           <input type="hidden" name="submissionId" value={submission.id} />
-          <input
+          <textarea
             className="review-note"
             name="note"
+            rows={2}
             aria-label={t('review.noteLabel')}
             placeholder={t('review.notePlaceholder')}
             maxLength={500}
