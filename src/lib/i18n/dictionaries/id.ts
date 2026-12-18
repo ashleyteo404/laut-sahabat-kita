@@ -181,11 +181,10 @@ export const idUi: UiDictionary = {
   // ── Kartu tinjauan ──
   'review.approve': 'Setujui',
   'review.return': 'Kembalikan untuk diperbaiki',
-  'review.openEvidence': 'Buka bukti dari {name}',
   'review.openPhoto': 'Buka foto {number} dari {name}',
   'review.edited': 'diubah {date}',
-  'review.noteLabel': 'Catatan tinjauan (opsional)',
-  'review.notePlaceholder': 'Masukan opsional',
+  'review.noteLabel': 'Catatan untuk siswa (opsional)',
+  'review.notePlaceholder': 'Catatan untuk siswa (opsional). Siswa melihatnya di jurnal mereka.',
 
   // ── Formulir sesi ──
   'session.titleLabel': 'Judul sesi',

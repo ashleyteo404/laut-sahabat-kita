@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { createLearningSessionAction } from '@/app/actions/learning'
 import { useActionMessage, useT } from '@/lib/i18n/client'
 import type { ActionState, Island, Profile } from '@/lib/types'
+import { todayInLombok } from '@/lib/utils'
 
 const initialState: ActionState = { status: 'idle' }
 
@@ -63,7 +64,7 @@ export function SessionForm({ students, islands }: { students: Profile[]; island
             id="occurred-on"
             name="occurredOn"
             type="date"
-            defaultValue={new Date().toISOString().slice(0, 10)}
+            defaultValue={todayInLombok()}
             required
           />
         </div>

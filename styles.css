@@ -1072,7 +1072,7 @@ select:focus-visible {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) auto;
   gap: 13px;
-  align-items: center;
+  align-items: start;
   padding: 13px;
   border: 1px solid var(--line);
   border-radius: 15px;
@@ -1136,32 +1136,48 @@ select:focus-visible {
 }
 .review-actions {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .review-actions button {
-  width: 31px;
-  height: 31px;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  border: 0;
-}
-.review-form {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.review-actions button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+/* The decision sits under the reflection, across the full card width. */
+.review-form {
+  grid-column: 2 / -1;
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
 }
 .review-note {
-  width: 150px;
+  width: 100%;
+  min-height: 44px;
+  resize: vertical;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 8px 9px;
+  border-radius: 10px;
+  padding: 9px 11px;
   color: var(--ink);
-  font-size: 10px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
 }
-.review-form .form-error {
-  position: absolute;
-  margin-top: 52px;
+.review-note:focus {
+  outline: 2px solid #9fd4c9;
+  outline-offset: 1px;
 }
 .approve {
   color: #087266;
@@ -2000,9 +2016,6 @@ select:focus-visible {
   .review-card {
     grid-template-columns: 42px minmax(0, 1fr);
   }
-  .review-actions {
-    grid-column: 2;
-  }
   .student-table th:nth-child(3),
   .student-table td:nth-child(3) {
     display: none;
@@ -2055,8 +2068,7 @@ select:focus-visible {
     padding: 18px 18px 6px;
   }
   .review-form {
-    grid-column: 2;
-    flex-wrap: wrap;
+    grid-column: 1 / -1;
   }
   .form-grid,
   .attendance-picker,

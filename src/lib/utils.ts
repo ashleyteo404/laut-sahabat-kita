@@ -9,12 +9,25 @@ export function initials(name: string): string {
     .join('')
 }
 
+/**
+ * Dates are shown in Lombok time (WITA, UTC+8). Pages render on Vercel's servers, which run in UTC,
+ * so without this a pupil's morning work would show the previous day's date.
+ */
+export const APP_TIME_ZONE = 'Asia/Makassar'
+
+/** Today's date in Lombok as YYYY-MM-DD, for date inputs and file names. */
+export function todayInLombok(now: Date = new Date()): string {
+  // en-CA formats dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE }).format(now)
+}
+
 // `locale` is required rather than defaulting, so the compiler lists every call site that needs it.
 export function formatDate(value: string | Date, locale: Locale): string {
   return new Intl.DateTimeFormat(LOCALE_TAGS[locale], {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: APP_TIME_ZONE,
   }).format(new Date(value))
 }
 
@@ -24,11 +37,15 @@ export function formatLongDate(value: string | Date, locale: Locale): string {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: APP_TIME_ZONE,
   }).format(new Date(value))
 }
 
 export function formatShortMonth(value: string | Date, locale: Locale): string {
-  return new Intl.DateTimeFormat(LOCALE_TAGS[locale], { month: 'short' }).format(new Date(value))
+  return new Intl.DateTimeFormat(LOCALE_TAGS[locale], {
+    month: 'short',
+    timeZone: APP_TIME_ZONE,
+  }).format(new Date(value))
 }
 
 export function percentage(completed: number, total: number): number {
